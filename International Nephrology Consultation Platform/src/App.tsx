@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { Button } from './components/ui/button';
 import { Badge } from './components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Toaster, toast } from 'sonner';
 import {
   Heart, Shield, Calendar, Clock, Video, Phone, FileText, User,
-  Mail, MapPin, Star, Award, Stethoscope, Globe, Menu, X,
+  Mail, MapPin, Star, Award, Stethoscope, Globe,
   Eye, EyeOff, LogOut, Linkedin, Twitter, ChevronDown,
   CheckCircle2, Users, TrendingUp, ArrowRight, PlayCircle,
   MessageCircle, Upload, Bot, ChevronLeft, ChevronRight
@@ -20,25 +20,36 @@ import {
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { GoogleLoginButton } from './components/GoogleLoginButton';
 import { OTPSignupModal } from './components/OTPSignupModal';
-import { SimpleChatbot } from './components/SimpleChatbot';
+import { Navigation } from './components/Navigation';
 import Footer from './components/Footer';
-import ProfilePage from './pages/ProfilePage';
-import { PaymentPage } from './pages/PaymentPage';
-import PaymentSuccess from './pages/PaymentSuccess';
-import BookingPage from './pages/BookingPage';
-import AIDoctorPage from './pages/AIDoctorPage';
-import DoctorChatPage from './pages/DoctorChatPage';
-import AdminDashboard from './pages/admin/AdminDashboard';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
 import SEOHead from './components/SEOHead';
 // Images
 import DoctorPhoto from './asset/PHOTO-2025-09-26-17-36-15.jpg';
 import KidneyAnatomyImage from './asset/images.jpeg';
-import HeroImage from './assets/hero-nephrology.jpg';
-import TermsPage from './pages/public/TermsPage';
-import CookiesPolicyPage from './pages/public/CookiesPolicyPage';
-import DebugPage from './pages/DebugPage';
 import { hasFirebaseCredentials } from './config/firebase';
+
+// Lazy-loaded heavy routes for fast initial HomePage paint
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const PaymentPage = lazy(() => import('./pages/PaymentPage').then(m => ({ default: m.PaymentPage })));
+const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'));
+const BookingPage = lazy(() => import('./pages/BookingPage'));
+const AIDoctorPage = lazy(() => import('./pages/AIDoctorPage'));
+const DoctorChatPage = lazy(() => import('./pages/DoctorChatPage'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const TermsPage = lazy(() => import('./pages/public/TermsPage'));
+const CookiesPolicyPage = lazy(() => import('./pages/public/CookiesPolicyPage'));
+const DebugPage = lazy(() => import('./pages/DebugPage'));
+const SimpleChatbot = lazy(() => import('./components/SimpleChatbot').then(m => ({ default: m.SimpleChatbot })));
+
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-[#006f6f]/5">
+    <div className="text-center">
+      <div className="w-10 h-10 border-4 border-[#006f6f] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+      <p className="text-sm font-medium text-slate-600">Loading NephroConsult...</p>
+    </div>
+  </div>
+);
 
 // Regional pricing (aligned with timezoneUtils.ts)
 const regionalPricing: Record<string, { consultation: number; currency: string; symbol: string }> = {
@@ -430,303 +441,6 @@ function SignupModal({ isOpen, onClose, onLoginOpen }: {
   );
 }
 
-
-// Navigation Component
-function Navigation({ onLoginOpen, onSignupOpen }: { 
-  onLoginOpen?: () => void; 
-  onSignupOpen?: () => void; 
-}) {
-  const { user, loading, logout } = useAuth();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const handleNavigation = (path: string) => {
-    console.log('Navigation attempt:', { path, user: !!user, loading, hasUserData: !!user?.email });
-    
-    // Always allow navigation if still loading user data
-    if (loading) {
-      console.log('Still loading, allowing navigation to:', path);
-      navigate(path);
-      setIsMenuOpen(false);
-      return;
-    }
-    
-    // Check if user has valid session data (email is a good indicator)
-    const hasValidSession = user && user.email;
-    
-    // Only block navigation for protected routes if no valid session
-    if (!hasValidSession && (path === '/booking' || path === '/profile' || path === '/ai-doctor' || path.includes('dashboard'))) {
-      console.log('No valid session, blocking navigation to:', path);
-      try {
-        sessionStorage.setItem('redirect_after_login', path);
-      } catch {}
-      if (onLoginOpen) onLoginOpen();
-      return;
-    }
-    
-    console.log('Navigating to:', path);
-    navigate(path);
-    setIsMenuOpen(false);
-  };
-
-  return (
-    <motion.header 
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      className="bg-white/95 backdrop-blur-md border-b border-gray-200 sticky top-0 z-40"
-    >
-      <div className="w-full px-4 md:px-8">
-        <div className="flex items-center justify-between h-16">
-          <motion.div 
-            className="flex items-center space-x-3 cursor-pointer shrink-0" 
-            onClick={() => navigate('/')}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            <div className="w-10 h-10 rounded-lg overflow-hidden">
-              <img src="/logo.svg" alt="NephroConsult Logo" className="w-full h-full object-cover" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-gray-900">NephroConsult</h1>
-              <p className="text-xs text-[#0d9488] whitespace-nowrap">International Kidney Care</p>
-            </div>
-          </motion.div>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8 ml-8">
-            <Button
-              variant="ghost"
-              onClick={() => handleNavigation('/')}
-              className={location.pathname === '/' ? 'text-[#0d9488]' : ''}
-            >
-              Home
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => handleNavigation('/about')}
-              className={location.pathname === '/about' ? 'text-[#0d9488]' : ''}
-            >
-              About
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => handleNavigation('/booking')}
-              className="text-[#0d9488] hover:text-[#0f766e]"
-            >
-              <Calendar className="w-4 h-4 mr-2" />
-              Book Appointment
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => handleNavigation('/contact')}
-              className={location.pathname === '/contact' ? 'text-[#0d9488]' : ''}
-            >
-              Contact
-            </Button>
-
-            {/* AI Doctor Link */}
-            <Button
-              variant="ghost"
-              onClick={() => handleNavigation('/ai-doctor')}
-              className={location.pathname === '/ai-doctor' ? 'text-[#006f6f]' : 'text-[#006f6f] hover:text-[#005555] transition-colors duration-200 font-medium whitespace-nowrap flex items-center gap-1'}
-            >
-              <Bot className="w-4 h-4" />
-              <span>AI Doctor</span>
-              <span className="text-xs bg-[#006f6f]/10 text-[#006f6f] px-2 py-0.5 rounded-full">New</span>
-            </Button>
-
-            {user ? (
-              <>
-                {user.role === 'admin' && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleNavigation('/admin')}
-                    className={location.pathname === '/admin' ? 'text-[#006f6f]' : ''}
-                  >
-                    <TrendingUp className="w-4 h-4 mr-2" />
-                    Admin Panel
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  onClick={() => handleNavigation('/profile')}
-                  className={location.pathname === '/profile' ? 'text-[#006f6f]' : ''}
-                >
-                  <User className="w-4 h-4 mr-2" />
-                  Profile
-                </Button>
-                <Button variant="outline" onClick={logout}>
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Logout
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="outline" onClick={onLoginOpen}>
-                  Login
-                </Button>
-                <Button onClick={onSignupOpen} className="bg-[#006f6f] hover:bg-[#005555]">
-                  Sign Up
-                </Button>
-              </>
-            )}
-          </nav>
-
-          {/* Mobile menu and profile */}
-          <div className="flex items-center space-x-3 md:hidden">
-            {/* Profile Photo for Mobile */}
-            {user && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleNavigation('/profile')}
-              >
-                <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-lg">
-                  {user.avatar ? (
-                    <img 
-                      src={user.avatar} 
-                      alt={user.name}
-                      className="w-full h-full object-cover"
-                      crossOrigin="anonymous"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        console.log('Profile image failed to load, trying fallback methods');
-                        
-                        // Try alternative Google image URL
-                        const currentSrc = e.currentTarget.src;
-                        if (currentSrc.includes('googleusercontent.com') && !currentSrc.includes('proxy')) {
-                          const newSrc = `https://images.weserv.nl/?url=${encodeURIComponent(currentSrc)}&w=200&h=200&fit=cover&mask=circle`;
-                          e.currentTarget.src = newSrc;
-                          return;
-                        }
-                        
-                        // If all methods fail, show fallback
-                        e.currentTarget.style.display = 'none';
-                        const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                        if (fallback) fallback.style.display = 'flex';
-                      }}
-                    />
-                  ) : null}
-                  <div 
-                    className="w-full h-full bg-gradient-to-br from-[#006f6f] to-[#004f4f] flex items-center justify-center"
-                    style={{ display: user.avatar ? 'none' : 'flex' }}
-                  >
-                    <span className="text-white text-xs font-semibold">
-                      {user.name?.charAt(0)?.toUpperCase() || 'U'}
-                    </span>
-                  </div>
-                </div>
-              </motion.button>
-            )}
-            
-            {/* Mobile menu button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation */}
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="md:hidden border-t border-gray-200 py-4 px-4 space-y-2 overflow-hidden bg-white shadow-lg"
-            >
-              <Button
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={() => handleNavigation('/')}
-              >
-                Home
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={() => handleNavigation('/about')}
-              >
-                About
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-[#006f6f]"
-                onClick={() => handleNavigation('/booking')}
-              >
-                <Calendar className="w-4 h-4 mr-2" />
-                Book Appointment
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={() => handleNavigation('/contact')}
-              >
-                Contact
-              </Button>
-
-              {/* AI Doctor Link - Mobile */}
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-[#006f6f] hover:text-[#005555] transition-colors duration-200 font-medium py-2 flex items-center gap-2"
-                onClick={() => {
-                  handleNavigation('/ai-doctor');
-                  setIsMenuOpen(false);
-                }}
-              >
-                <Bot className="w-4 h-4" />
-                <span>AI Doctor</span>
-                <span className="text-xs bg-[#006f6f]/10 text-[#006f6f] px-2 py-0.5 rounded-full">New</span>
-              </Button>
-
-              {user ? (
-                <>
-                  {user.role === 'admin' && (
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start"
-                      onClick={() => handleNavigation('/admin')}
-                    >
-                      <TrendingUp className="w-4 h-4 mr-2" />
-                      Admin Panel
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start"
-                    onClick={() => handleNavigation('/profile')}
-                  >
-                    <User className="w-4 h-4 mr-2" />
-                    Profile
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start" onClick={logout}>
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Logout
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="outline" className="w-full justify-start" onClick={onLoginOpen}>
-                    Login
-                  </Button>
-                  <Button className="w-full justify-start bg-[#006f6f] hover:bg-[#005555]" onClick={onSignupOpen}>
-                    Sign Up
-                  </Button>
-                </>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.header>
-  );
-}
-
 // Floating Elements Component
 function FloatingElements() {
   return (
@@ -906,7 +620,8 @@ function HomePage() {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-[#006f6f]/5"
+      transition={{ duration: 0.25 }}
+      className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-[#006f6f]/5 overflow-x-clip"
     >
       <Navigation 
         onLoginOpen={() => setIsLoginOpen(true)}
@@ -936,16 +651,16 @@ function HomePage() {
 
         <div className="container-medical relative z-10">
           <motion.div 
-            initial={{ y: 60, opacity: 0 }}
+            initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
             className="text-center max-w-5xl mx-auto"
           >
             {/* Glowing badge */}
             <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
+              initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.3, duration: 0.8 }}
+              transition={{ delay: 0.05, duration: 0.3 }}
               className="relative inline-block mb-5 sm:mb-6 md:mb-8"
             >
               <div className="absolute inset-0 bg-[#006f6f]/20 rounded-full blur-xl hidden md:block" />
@@ -964,9 +679,9 @@ function HomePage() {
             
             {/* Enhanced main heading */}
             <motion.h1 
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.5, duration: 1 }}
+              transition={{ delay: 0.1, duration: 0.35 }}
               className="text-[26px] leading-[1.2] sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-5 sm:mb-6 md:mb-8 px-3 sm:px-4"
             >
               <span className="bg-gradient-to-r from-gray-900 via-[#006f6f] to-gray-900 bg-clip-text text-transparent block">
@@ -985,7 +700,7 @@ function HomePage() {
                     className="absolute -bottom-0.5 sm:-bottom-1 md:-bottom-2 left-0 right-0 h-[2px] sm:h-0.5 md:h-1 bg-gradient-to-r from-[#006f6f] to-[#004f4f] rounded-full"
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
-                    transition={{ delay: 1.5, duration: 0.8 }}
+                    transition={{ delay: 0.3, duration: 0.4 }}
                   />
                 </motion.span>
               </span>
@@ -996,9 +711,9 @@ function HomePage() {
             
             {/* Enhanced description */}
             <motion.p 
-              initial={{ y: 30, opacity: 0 }}
+              initial={{ y: 12, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.7, duration: 0.8 }}
+              transition={{ delay: 0.15, duration: 0.35 }}
               className="text-sm leading-relaxed sm:text-base md:text-lg lg:text-xl xl:text-2xl text-gray-600 mb-7 sm:mb-10 md:mb-12 max-w-4xl mx-auto px-3 sm:px-4"
             >
               Experience{' '}
@@ -1011,10 +726,10 @@ function HomePage() {
             {/* Free 1st Consultation Offer Banner */}
             {showFreeOffer && (
               <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
+                initial={{ scale: 0.96, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.8, duration: 0.5 }}
-                className="mb-5 sm:mb-6 px-3"
+                transition={{ delay: 0.18, duration: 0.3 }}
+                className="mb-5 sm:mb-6 px-2 sm:px-3"
               >
                 <div
                   onClick={handleBookConsultationClick}
@@ -1023,20 +738,20 @@ function HomePage() {
                     borderColor: '#86efac',
                     color: '#166534'
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border shadow-sm cursor-pointer hover:shadow-md transition-all text-xs sm:text-sm md:text-base font-semibold"
+                  className="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-4 py-2 rounded-2xl sm:rounded-full border shadow-sm cursor-pointer hover:shadow-md transition-all text-xs sm:text-sm md:text-base font-semibold max-w-full text-center"
                 >
                   <span>🎁</span>
-                  <span>Special Offer: Your 1st Consultation & 1st Doctor Chat are 100% FREE!</span>
+                  <span>Special Offer: Your 1st Consultation &amp; 1st Doctor Chat are 100% FREE!</span>
                 </div>
               </motion.div>
             )}
 
             {/* Enhanced CTA buttons */}
             <motion.div 
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.9, duration: 0.8 }}
-              className="flex flex-col sm:flex-row gap-3 sm:gap-4 md:gap-6 justify-center mb-10 sm:mb-14 md:mb-16 px-3 sm:px-4"
+              transition={{ delay: 0.22, duration: 0.35 }}
+              className="flex flex-col sm:flex-row gap-3 sm:gap-4 md:gap-6 justify-center mb-10 sm:mb-14 md:mb-16 px-2 sm:px-4"
             >
               <motion.div
                 whileHover={{ scale: 1.05, y: -2 }}
@@ -1116,10 +831,10 @@ function HomePage() {
 
             {/* Enhanced trust indicators */}
             <motion.div 
-              initial={{ y: 30, opacity: 0 }}
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 1.1, duration: 0.8 }}
-              className="grid grid-cols-1 xs:grid-cols-3 gap-3 sm:gap-4 md:gap-6 lg:gap-8 max-w-3xl mx-auto"
+              transition={{ delay: 0.28, duration: 0.35 }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 md:gap-6 lg:gap-8 max-w-3xl mx-auto"
             >
               {[
                 { icon: Shield, text: "HIPAA Compliant", desc: "Bank-level security" },
@@ -1128,11 +843,11 @@ function HomePage() {
               ].map((item, index) => (
                 <motion.div
                   key={item.text}
-                  initial={{ y: 20, opacity: 0 }}
+                  initial={{ y: 12, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 1.3 + index * 0.1, duration: 0.6 }}
-                  whileHover={{ y: -5, scale: 1.05 }}
-                  className="flex flex-col items-center p-3 sm:p-4 md:p-6 rounded-xl bg-white/60 backdrop-blur-sm border border-[#006f6f]/10 shadow-lg hover:shadow-xl transition-all duration-300 min-h-[100px] sm:min-h-[120px]"
+                  transition={{ delay: 0.3 + index * 0.05, duration: 0.3 }}
+                  whileHover={{ y: -4, scale: 1.03 }}
+                  className="flex flex-col items-center justify-center p-4 sm:p-5 md:p-6 rounded-xl bg-white/75 backdrop-blur-sm border border-[#006f6f]/10 shadow-md hover:shadow-xl transition-all duration-300"
                 >
                   <motion.div
                     className="w-9 h-9 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-xl flex items-center justify-center mb-2 md:mb-3 shadow-lg flex-shrink-0"
@@ -1437,62 +1152,48 @@ function HomePage() {
                 }}
               >
                 {/* Glass morphism card */}
-                <div className={`relative h-full p-5 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl bg-gradient-to-br ${feature.gradient} backdrop-blur-sm border border-white/20 shadow-lg hover:shadow-2xl hover:border-[#006f6f]/30 transition-all duration-500`}>
+                <div className={`relative h-full flex flex-col p-5 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl bg-gradient-to-br ${feature.gradient} backdrop-blur-sm border border-slate-200/80 shadow-md hover:shadow-xl hover:border-[#006f6f]/40 transition-all duration-300`}>
                   {/* Glow effect */}
-                  <div className="absolute inset-0 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#006f6f]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  <div className="absolute inset-0 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#006f6f]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   
                   {/* Floating icon */}
                   <motion.div 
-                    className="relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-5 sm:mb-6 md:mb-8 shadow-xl"
-                    whileHover={{ scale: 1.1, rotate: 5, y: -5 }}
+                    className="relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-5 sm:mb-6 shadow-lg"
+                    whileHover={{ scale: 1.08, rotate: 4 }}
                     transition={{ type: "spring", stiffness: 300 }}
                   >
-                    <motion.div
-                      className="absolute inset-0 bg-white/20 rounded-xl sm:rounded-2xl"
-                      initial={{ opacity: 0 }}
-                      whileHover={{ opacity: 1 }}
-                      transition={{ duration: 0.3 }}
-                    />
                     <feature.icon className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 text-white relative z-10" />
                   </motion.div>
 
-                  <div className="text-center relative z-10">
-                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-2.5 sm:mb-3 md:mb-4">
+                  <div className="text-center relative z-10 flex flex-col flex-1">
+                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-2.5 sm:mb-3">
                       {feature.title}
                     </h3>
-                    <p className="text-[13px] sm:text-sm md:text-base text-gray-600 mb-3.5 sm:mb-4 md:mb-6 leading-relaxed">
+                    <p className="text-[13px] sm:text-sm md:text-base text-gray-600 mb-4 md:mb-5 leading-relaxed">
                       {feature.description}
                     </p>
-                    <ul className="text-[11px] sm:text-xs md:text-sm text-gray-500 space-y-1.5 sm:space-y-2">
+                    <ul className="text-xs sm:text-sm text-gray-600 space-y-2 text-left max-w-[240px] mx-auto mb-6">
                       {feature.features.map((item, itemIndex) => (
-                        <motion.li 
+                        <li 
                           key={itemIndex}
-                          initial={{ x: -10, opacity: 0 }}
-                          whileInView={{ x: 0, opacity: 1 }}
-                          viewport={{ once: true }}
-                          transition={{ delay: 0.5 + itemIndex * 0.1 }}
-                          className="flex items-center justify-center"
+                          className="flex items-center"
                         >
-                          <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 text-[#006f6f] mr-1.5 sm:mr-2 flex-shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-[#006f6f] mr-2 flex-shrink-0" />
                           <span>{item}</span>
-                        </motion.li>
+                        </li>
                       ))}
                     </ul>
                     
-                    {/* Book Now button - appears on hover */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      whileHover={{ opacity: 1, y: 0 }}
-                      className="mt-4 sm:mt-5 md:mt-6 opacity-0 group-hover:opacity-100 transition-all duration-300"
-                    >
+                    {/* Always-accessible Book Now button aligned at card bottom */}
+                    <div className="mt-auto pt-3">
                       <Button
                         size="sm"
-                        className="bg-[#006f6f] hover:bg-[#005555] text-white px-4 py-2 text-xs sm:text-sm"
+                        className="bg-[#006f6f] hover:bg-[#005555] text-white px-5 py-2 text-xs sm:text-sm font-semibold shadow-xs"
                       >
-                        <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5" />
+                        <Calendar className="w-3.5 h-3.5 mr-1.5" />
                         Book Now
                       </Button>
-                    </motion.div>
+                    </div>
                   </div>
                 </div>
               </motion.div>
@@ -1956,7 +1657,7 @@ function ContactPage() {
       />
       
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-[#006f6f]/5 to-[#006f6f]/10 py-20">
+      <section className="bg-gradient-to-br from-[#006f6f]/5 to-[#006f6f]/10 py-14 sm:py-20">
         <div className="container-medical">
           <motion.div
             variants={containerVariants}
@@ -1964,23 +1665,23 @@ function ContactPage() {
             animate="visible"
             className="text-center max-w-4xl mx-auto"
           >
-            <motion.h1 variants={itemVariants} className="text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
+            <motion.h1 variants={itemVariants} className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 mb-4 sm:mb-6">
               Contact NephroConsult
             </motion.h1>
-            <motion.p variants={itemVariants} className="text-xl text-gray-600 mb-8">
+            <motion.p variants={itemVariants} className="text-base sm:text-xl text-gray-600 mb-6 sm:mb-8">
               Get in touch with Dr. Ilango S. Prakasam's team for expert nephrology consultation and support
             </motion.p>
-            <motion.div variants={itemVariants} className="flex justify-center space-x-8 text-sm text-gray-600">
+            <motion.div variants={itemVariants} className="flex flex-wrap justify-center gap-4 sm:gap-8 text-sm text-gray-600">
               <div className="flex items-center space-x-2">
-                <Clock className="w-5 h-5 text-[#006f6f]" />
+                <Clock className="w-5 h-5 text-[#006f6f] shrink-0" />
                 <span>24/7 Support</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Globe className="w-5 h-5 text-[#006f6f]" />
+                <Globe className="w-5 h-5 text-[#006f6f] shrink-0" />
                 <span>Global Access</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Shield className="w-5 h-5 text-[#006f6f]" />
+                <Shield className="w-5 h-5 text-[#006f6f] shrink-0" />
                 <span>Secure Communication</span>
               </div>
             </motion.div>
@@ -1989,14 +1690,14 @@ function ContactPage() {
       </section>
 
       {/* Contact Methods & Form */}
-      <section className="py-20 bg-white">
+      <section className="py-16 sm:py-20 bg-white overflow-hidden">
         <div className="container-medical">
           <div className="max-w-7xl mx-auto">
-            <div className="grid lg:grid-cols-2 gap-12">
+            <div className="grid lg:grid-cols-2 gap-10 lg:gap-12">
               {/* Contact Information */}
               <motion.div
-                initial={{ x: -50, opacity: 0 }}
-                whileInView={{ x: 0, opacity: 1 }}
+                initial={{ y: 20, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
                 viewport={{ once: true }}
                 className="space-y-8"
               >
@@ -2049,8 +1750,8 @@ function ContactPage() {
 
               {/* Contact Form */}
               <motion.div
-                initial={{ x: 50, opacity: 0 }}
-                whileInView={{ x: 0, opacity: 1 }}
+                initial={{ y: 20, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
                 viewport={{ once: true }}
               >
                 <Card className="shadow-lg">
@@ -2245,6 +1946,18 @@ function ContactPage() {
       </section>
 
       <Footer />
+      <LoginModal 
+        isOpen={isLoginOpen} 
+        onClose={() => setIsLoginOpen(false)}
+        onSignupOpen={() => {
+          setIsLoginOpen(false);
+          setIsSignupOpen(true);
+        }}
+      />
+      <OTPSignupModal 
+        isOpen={isSignupOpen} 
+        onClose={() => setIsSignupOpen(false)}
+      />
     </motion.div>
   );
 }
@@ -2288,6 +2001,7 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
 
 // About Page Component
 function AboutPage() {
+  const navigate = useNavigate();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSignupOpen, setIsSignupOpen] = useState(false);
 
@@ -2295,6 +2009,7 @@ function AboutPage() {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
       className="min-h-screen bg-white"
     >
       <Navigation 
@@ -2303,37 +2018,36 @@ function AboutPage() {
       />
       
       {/* About Section */}
-      <section className="py-20 bg-gradient-to-br from-[#006f6f]/5 to-[#006f6f]/10">
+      <section className="py-12 sm:py-20 bg-gradient-to-br from-[#006f6f]/5 to-[#006f6f]/10">
         <div className="container-medical">
           <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-16">
-              <Badge className="mb-6 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/20">
+            <div className="text-center mb-10 sm:mb-16">
+              <Badge className="mb-4 sm:mb-6 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/20">
                 Leading Nephrologist
               </Badge>
-              <h1 className="text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 mb-4 sm:mb-6">
                 Meet Dr. Ilango S. Prakasam
               </h1>
-              <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              <p className="text-base sm:text-xl text-gray-600 max-w-3xl mx-auto">
                 Senior Nephrologist with over 15 years of experience in kidney care, 
                 specializing in advanced treatments and patient-centered healthcare.
               </p>
             </div>
 
-            <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="grid lg:grid-cols-2 gap-10 lg:gap-12 items-center">
               <motion.div
-                initial={{ x: -50, opacity: 0 }}
+                initial={{ x: -24, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: 0.2 }}
+                transition={{ duration: 0.35 }}
+                className="flex justify-center"
               >
-                <div className="mx-auto">
-                  <div className="w-80 sm:w-96 md:w-[400px] lg:w-[450px] aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl border border-gray-200">
-                    <img 
-                      src={DoctorPhoto}
-                      alt="Dr. Ilango Krishnamurthy"
-                      className="w-full h-full object-cover object-top"
-                      loading="lazy"
-                    />
-                  </div>
+                <div className="w-72 sm:w-80 md:w-96 aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl border-2 border-white bg-white">
+                  <img 
+                    src={DoctorPhoto}
+                    alt="Dr. Ilango S. Prakasam"
+                    className="w-full h-full object-cover object-top"
+                    loading="lazy"
+                  />
                 </div>
               </motion.div>
 
@@ -2391,7 +2105,7 @@ function AboutPage() {
                     <Button
                       size="lg"
                       className="bg-[#006f6f] hover:bg-[#005555]"
-                      onClick={() => window.location.href = '/booking'}
+                      onClick={() => navigate('/booking')}
                     >
                       <Calendar className="w-5 h-5 mr-2" />
                       Book Consultation
@@ -2400,7 +2114,7 @@ function AboutPage() {
                       variant="outline"
                       size="lg"
                       className="border-[#006f6f] text-[#006f6f] hover:bg-[#006f6f] hover:text-white"
-                      onClick={() => window.location.href = '/contact'}
+                      onClick={() => navigate('/contact')}
                     >
                       <MessageCircle className="w-5 h-5 mr-2" />
                       Contact Doctor
@@ -2486,13 +2200,17 @@ export default function App() {
       return null;
     }
 
-    return <SimpleChatbot />;
+    return (
+      <Suspense fallback={null}>
+        <SimpleChatbot />
+      </Suspense>
+    );
   }
 
   return (
     <AuthProvider>
       <Router>
-        <AnimatePresence mode="wait">
+        <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={
               <PageWrapper seoProps={{
@@ -2607,7 +2325,7 @@ export default function App() {
             {/* Catch-all redirect */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </AnimatePresence>
+        </Suspense>
         <ConditionalChatbot />
         <Toaster position="top-right" />
       </Router>

@@ -191,7 +191,7 @@ const PaymentSuccess: React.FC = () => {
       <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 text-center">
         {paymentStatus === 'loading' && (
           <>
-            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-16 w-16 border-4 border-[#006f6f] border-t-transparent mx-auto mb-4"></div>
             <h2 className="text-xl font-semibold text-gray-800 mb-2">Verifying Payment</h2>
             <p className="text-gray-600">{message}</p>
           </>
@@ -220,8 +220,8 @@ const PaymentSuccess: React.FC = () => {
             <h2 className="text-xl font-semibold text-gray-800 mb-2">Payment Failed</h2>
             <p className="text-gray-600 mb-4">{message}</p>
             <button
-              onClick={() => navigate('/book-appointment')}
-              className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              onClick={() => navigate('/booking')}
+              className="bg-[#006f6f] text-white px-6 py-2.5 rounded-lg hover:bg-[#005555] transition-colors font-medium"
             >
               Try Again
             </button>

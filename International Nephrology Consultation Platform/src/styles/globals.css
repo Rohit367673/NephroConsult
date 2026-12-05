@@ -22,7 +22,7 @@
   --success: #059669;
   --success-foreground: #ffffff;
   --border: #e5e7eb;
-  --input: transparent;
+  --input: #d1d5db;
   --input-background: #f9fafb;
   --switch-background: #d1d5db;
   --font-weight-medium: 500;
@@ -236,6 +236,13 @@
 html {
   font-size: var(--font-size);
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 /* Medical platform specific utilities */

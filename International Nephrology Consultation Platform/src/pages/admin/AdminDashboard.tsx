@@ -444,7 +444,7 @@ export default function AdminDashboard() {
       
       const closedTicketId = selectedDoctorChat.ticketId;
 
-      const updated = await adminService.getDoctorChats();
+      const updated = await adminService.getDoctorChats(user?.email);
       setDoctorChats(updated.chats);
       setDoctorChatCounts(updated.counts);
 
@@ -475,30 +475,30 @@ export default function AdminDashboard() {
       {/* Header */}
       <div className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50" style={{ paddingTop: 'env(safe-area-inset-top)' as any }}>
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-14 sm:h-16">
-            <div className="flex items-center space-x-4">
-              <div className="w-10 h-10 bg-[#006f6f] rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-lg">N</span>
+          <div className="flex justify-between items-center min-h-14 sm:min-h-16 py-2 gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 bg-[#006f6f] rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-base sm:text-lg">N</span>
               </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">NephroConsult Admin</h1>
-                <p className="text-sm text-gray-600">Doctor Dashboard</p>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-bold text-gray-900 truncate">NephroConsult Admin</h1>
+                <p className="text-xs sm:text-sm text-gray-600 truncate">Doctor Dashboard</p>
               </div>
             </div>
             
-            <div className="flex items-center space-x-4">
-              <div className="text-right">
-                <p className="text-sm font-medium text-gray-900 truncate max-w-[140px] sm:max-w-none">{user?.name}</p>
-                <p className="text-xs text-gray-600 hidden sm:block">{user?.email}</p>
+            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+              <div className="text-right hidden sm:block">
+                <p className="text-sm font-medium text-gray-900">{user?.name}</p>
+                <p className="text-xs text-gray-600">{user?.email}</p>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleLogout}
-                className="text-gray-600 hover:text-gray-900"
+                className="text-gray-600 hover:text-gray-900 h-9 px-2.5 sm:px-3"
               >
-                <LogOut className="w-4 h-4 mr-2" />
-                Logout
+                <LogOut className="w-4 h-4 sm:mr-2" />
+                <span className="hidden xs:inline sm:inline">Logout</span>
               </Button>
             </div>
           </div>
@@ -559,7 +559,7 @@ export default function AdminDashboard() {
 
         {/* Top Primary Navigation Bar */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-2 sm:p-3 mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap w-full sm:w-auto pb-1 sm:pb-0" style={{ WebkitOverflowScrolling: 'touch' as any }}>
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide whitespace-nowrap w-full sm:w-auto pb-1 sm:pb-0" style={{ WebkitOverflowScrolling: 'touch' as any }}>
             <Button
               variant={activeTab === 'upcoming' ? 'default' : 'outline'}
               onClick={() => setActiveTab('upcoming')}
@@ -626,7 +626,7 @@ export default function AdminDashboard() {
                       variant="ghost"
                       onClick={async () => {
                         try {
-                          const res = await adminService.getDoctorChats();
+                          const res = await adminService.getDoctorChats(user?.email);
                           setDoctorChats(res.chats);
                           setDoctorChatCounts(res.counts);
                           toast.success('Chat inbox refreshed');
@@ -858,29 +858,29 @@ export default function AdminDashboard() {
                             </div>
                             
                             <div className="text-sm text-gray-600 space-y-2">
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-start">
-                                <span className="flex items-center min-w-0">
-                                  <Calendar className="w-4 h-4 mr-1" />
-                                  {consultation.date}
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <Calendar className="w-4 h-4 shrink-0 text-slate-400" />
+                                  <span className="truncate">{consultation.date}</span>
                                 </span>
-                                <span className="flex items-center min-w-0">
-                                  <Clock className="w-4 h-4 mr-1" />
-                                  {consultation.time} ({consultation.istTime})
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <Clock className="w-4 h-4 shrink-0 text-slate-400" />
+                                  <span className="truncate">{consultation.time} ({consultation.istTime})</span>
                                 </span>
-                                <span className="flex items-center min-w-0">
-                                  <Globe className="w-4 h-4 mr-1" />
-                                  {consultation.country}
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <Globe className="w-4 h-4 shrink-0 text-slate-400" />
+                                  <span className="truncate">{consultation.country}</span>
                                 </span>
                               </div>
                               
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 items-start">
-                                <span className="flex items-center min-w-0">
-                                  <Mail className="w-4 h-4 mr-1" />
-                                  <span className="truncate break-all max-w-[220px] sm:max-w-none">{consultation.patientEmail}</span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 items-center">
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <Mail className="w-4 h-4 shrink-0 text-slate-400" />
+                                  <span className="truncate">{consultation.patientEmail}</span>
                                 </span>
-                                <span className="flex items-center min-w-0">
-                                  <Phone className="w-4 h-4 mr-1" />
-                                  {consultation.patientPhone}
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <Phone className="w-4 h-4 shrink-0 text-slate-400" />
+                                  <span className="truncate">{consultation.patientPhone}</span>
                                 </span>
                               </div>
 

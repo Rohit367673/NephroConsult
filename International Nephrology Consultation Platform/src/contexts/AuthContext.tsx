@@ -112,13 +112,27 @@ const getUserCountry = (): string => {
   return 'default';
 };
 
+// Synchronously read valid user cookie so returning users render in 0ms without a blocking spinner
+const getInitialCookieUser = (): User | null => {
+  try {
+    if (typeof document === 'undefined' || hasLogoutFlag()) return null;
+    const saved = getCookie('nephro_user');
+    if (!saved) return null;
+    const parsed = JSON.parse(decodeURIComponent(saved));
+    if (parsed && parsed.email && parsed.name) {
+      return parsed as User;
+    }
+  } catch {}
+  return null;
+};
+
 interface AuthProviderProps {
   children: ReactNode;
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(() => getInitialCookieUser());
+  const [loading, setLoading] = useState<boolean>(() => getInitialCookieUser() === null);
   const isRedirectProcessing = React.useRef(false);
 
   // Listen to Firebase auth state changes - this works even when getRedirectResult fails
@@ -244,11 +258,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       try {
-        // Check for Firebase redirect result
+        // Check for Firebase redirect result with timeout guard so slow networks don't stall UI
         if (auth) {
           try {
             debugLog('checking_redirect_result', 'calling getRedirectResult');
-            const redirectResult = await getRedirectResult(auth);
+            const redirectResult = await Promise.race([
+              getRedirectResult(auth),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500))
+            ]);
             debugLog('redirect_result', { 
               hasResult: !!redirectResult, 
               hasUser: !!redirectResult?.user,
@@ -360,23 +377,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         // Try to load from cookie immediately for faster UX
         const savedUser = getCookie('nephro_user');
-        console.log('AuthContext: Checking for saved user cookie:', !!savedUser);
         
         if (savedUser) {
           try {
             const userData = JSON.parse(decodeURIComponent(savedUser));
-            console.log('AuthContext: Parsed user data:', userData);
             
             // Validate that we have essential user data
             if (userData && userData.email && userData.name) {
               setUser(userData);
-              console.log('Loaded user from cookie (immediate):', userData);
+              setLoading(false); // Unblock UI immediately while verifying session in background
               
-              // Verify session with backend
+              // Verify session with backend in background
               try {
                 const response = await apiService.makeRequest<{user: User}>('/auth/me', {});
                 if (response.success && response.data?.user) {
-                  console.log('Session verified with backend:', response.data.user);
                   const backendUser = response.data.user;
                   if (
                     backendUser?.email &&
@@ -388,13 +402,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
                     setUser(backendUser);
                     setCookie('nephro_user', encodeURIComponent(JSON.stringify(backendUser)), 7);
                   }
-                } else {
-                  console.log('Backend session not active; keeping valid cookie user on mobile/Safari:', userData.email);
                 }
               } catch (error) {
-                console.error('Error verifying session with backend:', error);
-                // Keep local user data if backend verification fails (might be offline)
-                console.log('Keeping local user data due to backend verification failure');
+                console.warn('Background session verification failed:', error);
               }
             }
           } catch (error) {
@@ -402,17 +412,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
             deleteCookie('nephro_user');
           }
         } else {
-          console.log('AuthContext: No saved user cookie found');
-          // Try to get session from backend anyway
+          // Unblock public/guest views immediately if no session cookie, while still checking backend in background with short timeout
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
           try {
-            const response = await apiService.makeRequest<{user: User}>('/auth/me', {});
+            const response = await apiService.makeRequest<{user: User}>('/auth/me', {
+              signal: controller.signal
+            });
+            clearTimeout(timer);
             if (response.success && response.data?.user) {
-              console.log('Found session on backend without cookie:', response.data.user);
               setUser(response.data.user);
               setCookie('nephro_user', encodeURIComponent(JSON.stringify(response.data.user)), 7);
             }
           } catch (error) {
-            console.error('Error checking backend session:', error);
+            clearTimeout(timer);
           }
         }
 

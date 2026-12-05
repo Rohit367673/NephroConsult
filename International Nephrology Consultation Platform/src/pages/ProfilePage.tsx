@@ -99,13 +99,99 @@ export default function ProfilePage() {
     }
   }, [user]);
 
+  async function fetchAppointments() {
+    try {
+      setAppointmentsLoading(true);
+      // Fetch both appointments and doctor chats in parallel
+      const [aptRes, chatRes] = await Promise.all([
+        fetch('/api/appointments/mine', { credentials: 'include' }).catch(() => null),
+        fetch('/api/doctor-chat/mine', { credentials: 'include' }).catch(() => null)
+      ]);
+      
+      if (aptRes && aptRes.ok) {
+        const text = await aptRes.text().catch(() => '');
+        const data = text ? JSON.parse(text) : {};
+        setAppointments(data.appointments || []);
+      } else {
+        setAppointments([]);
+      }
+
+      if (chatRes && chatRes.ok) {
+        const chatData = await chatRes.json().catch(() => ({}));
+        setDoctorChats(chatData.chats || []);
+      } else {
+        setDoctorChats([]);
+      }
+    } catch (error) {
+      console.error('Error fetching consultations:', error);
+      setAppointments([]);
+      setDoctorChats([]);
+    } finally {
+      setAppointmentsLoading(false);
+    }
+  }
+
+  async function fetchDoctorAppointments() {
+    try {
+      setAppointmentsLoading(true);
+      const doctorEndpoint = '/api/appointments/doctor';
+      
+      const response = await fetch(doctorEndpoint, {
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        const text = await response.text().catch(() => '');
+        const data = text ? JSON.parse(text) : {};
+        setDoctorAppointments(data.appointments || []);
+        
+        const today = new Date().toDateString();
+        const todayAppointments = data.appointments?.filter((apt: any) => 
+          new Date(apt.date).toDateString() === today
+        ).length || 0;
+        
+        const upcomingConsultations = data.appointments?.filter((apt: any) => 
+          apt.status === 'confirmed' && new Date(apt.date) >= new Date()
+        ).length || 0;
+        
+        const completedToday = data.appointments?.filter((apt: any) => 
+          apt.status === 'completed' && new Date(apt.date).toDateString() === today
+        ).length || 0;
+        
+        const uniquePatients = new Set(data.appointments?.map((apt: any) => apt.patient?.email)).size || 0;
+        
+        setDoctorStats({
+          todayAppointments,
+          totalPatients: uniquePatients,
+          upcomingConsultations,
+          completedToday
+        });
+      } else {
+        setDoctorAppointments([]);
+      }
+    } catch (error) {
+      console.error('Error fetching doctor appointments:', error);
+      setDoctorAppointments([]);
+    } finally {
+      setAppointmentsLoading(false);
+    }
+  }
+
   useEffect(() => {
+    if (!loading && !user) {
+      navigate('/', { replace: true });
+      return;
+    }
+    if (!loading && user?.role === 'admin') {
+      navigate('/admin', { replace: true });
+      return;
+    }
     if (user?.role === 'patient') {
       fetchAppointments();
-    } else if (user?.role === 'doctor' || user?.role === 'admin') {
+    } else if (user?.role === 'doctor') {
       fetchDoctorAppointments();
     }
-  }, [user?.role]);
+  }, [user?.role, loading, user, navigate]);
 
   // Bug 14 fix: Use actual DB currency/amount; only override if currency is genuinely missing
   const getCorrectCurrency = (appointment: any) => {
@@ -140,98 +226,9 @@ export default function ProfilePage() {
   }
 
   // Bug 13 fix: Early returns placed AFTER all hooks
-  if (!loading && !user) {
-    navigate('/');
+  if (!user || user.role === 'admin') {
     return null;
   }
-  if (!loading && user?.role === 'admin') {
-    navigate('/admin');
-    return null;
-  }
-
-  const fetchAppointments = async () => {
-    try {
-      setAppointmentsLoading(true);
-      // Fetch both appointments and doctor chats in parallel
-      const [aptRes, chatRes] = await Promise.all([
-        fetch('/api/appointments/mine', { credentials: 'include' }).catch(() => null),
-        fetch('/api/doctor-chat/mine', { credentials: 'include' }).catch(() => null)
-      ]);
-      
-      if (aptRes && aptRes.ok) {
-        const text = await aptRes.text().catch(() => '');
-        const data = text ? JSON.parse(text) : {};
-        console.log('📋 API Appointments:', data.appointments);
-        setAppointments(data.appointments || []);
-      } else {
-        setAppointments([]);
-      }
-
-      if (chatRes && chatRes.ok) {
-        const chatData = await chatRes.json().catch(() => ({}));
-        console.log('💬 API Doctor Chats:', chatData.chats);
-        setDoctorChats(chatData.chats || []);
-      } else {
-        setDoctorChats([]);
-      }
-    } catch (error) {
-      console.error('Error fetching consultations:', error);
-      setAppointments([]);
-      setDoctorChats([]);
-    } finally {
-      setAppointmentsLoading(false);
-    }
-  };
-
-  const fetchDoctorAppointments = async () => {
-    try {
-      setAppointmentsLoading(true);
-      // Use same-origin endpoint to keep cookies first-party on mobile
-      const doctorEndpoint = '/api/appointments/doctor';
-      
-      const response = await fetch(doctorEndpoint, {
-        credentials: 'include'
-      });
-      
-      if (response.ok) {
-        const text = await response.text().catch(() => '');
-        const data = text ? JSON.parse(text) : {};
-        console.log('📋 Doctor appointments:', data);
-        setDoctorAppointments(data.appointments || []);
-        
-        // Calculate real statistics
-        const today = new Date().toDateString();
-        const todayAppointments = data.appointments?.filter((apt: any) => 
-          new Date(apt.date).toDateString() === today
-        ).length || 0;
-        
-        const upcomingConsultations = data.appointments?.filter((apt: any) => 
-          apt.status === 'confirmed' && new Date(apt.date) >= new Date()
-        ).length || 0;
-        
-        const completedToday = data.appointments?.filter((apt: any) => 
-          apt.status === 'completed' && new Date(apt.date).toDateString() === today
-        ).length || 0;
-        
-        const uniquePatients = new Set(data.appointments?.map((apt: any) => apt.patient?.email)).size || 0;
-        
-        setDoctorStats({
-          todayAppointments,
-          totalPatients: uniquePatients,
-          upcomingConsultations,
-          completedToday
-        });
-      } else {
-        console.error('Failed to fetch doctor appointments');
-        setDoctorAppointments([]);
-      }
-    } catch (error) {
-      console.error('Error fetching doctor appointments:', error);
-      setDoctorAppointments([]);
-    } finally {
-      setAppointmentsLoading(false);
-    }
-  };
 
   // Smart appointment filtering logic - Dashboard shows all active (non-completed, non-cancelled) appointments
   const getDisplayAppointments = () => {
@@ -392,9 +389,9 @@ For support: suyambu54321@gmail.com
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white overflow-x-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white overflow-x-hidden flex flex-col">
       <Navigation />
-      <div className="container-medical pt-8 sm:pt-12 pb-28 sm:pb-12 px-3 sm:px-0">
+      <div className="container-medical py-6 sm:py-10 px-4 sm:px-6 lg:px-8 flex-1">
         <motion.div
           variants={containerVariants}
           initial="hidden"
@@ -435,10 +432,10 @@ For support: suyambu54321@gmail.com
               <Card>
                 <CardContent className="p-8 text-center">
                   <motion.div
-                    whileHover={{ scale: 1.05 }}
-                    className="relative mb-6"
+                    whileHover={{ scale: 1.03 }}
+                    className="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-6"
                   >
-                    <div className="w-32 h-32 rounded-full mx-auto overflow-hidden bg-gradient-to-br from-[#006f6f] to-[#004f4f] flex items-center justify-center relative">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-[#006f6f] to-[#004f4f] flex items-center justify-center relative shadow-md border-4 border-white">
                       {((user as any)?.photoURL || user?.avatar) && ((user as any)?.photoURL?.trim() !== '' || user?.avatar?.trim() !== '') ? (
                         <>
                           <img 
@@ -485,8 +482,16 @@ For support: suyambu54321@gmail.com
                         </span>
                       )}
                     </div>
-                    <button className="absolute bottom-0 right-1/4 bg-white rounded-full p-2 shadow-lg hover:shadow-xl transition-shadow">
-                      <Camera className="w-5 h-5 text-[#006f6f]" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('personal');
+                        setIsEditing(true);
+                      }}
+                      title="Edit profile details"
+                      className="absolute bottom-0 right-0 bg-white rounded-full p-2 shadow-md border border-slate-100 hover:shadow-lg transition-shadow"
+                    >
+                      <Camera className="w-4 h-4 text-[#006f6f]" />
                     </button>
                   </motion.div>
 
@@ -724,7 +729,7 @@ For support: suyambu54321@gmail.com
                                 <Button 
                                   className="w-full justify-start" 
                                   variant="outline"
-                                  onClick={() => setActiveTab('schedule')}
+                                  onClick={() => setActiveTab('appointments')}
                                 >
                                   <Calendar className="w-4 h-4 mr-2" />
                                   View Today's Schedule
@@ -975,51 +980,43 @@ For support: suyambu54321@gmail.com
                             <CardContent>
                               <div className="space-y-4">
                                 {activeAppointments.length === 0 ? (
-                                  <p className="text-center text-gray-500">No active consultations. Book a new one to get started.</p>
-                                ) : activeAppointments.map((appointment) => (
+                                  <p className="text-center text-gray-500 py-4">No active consultations. Book a new one to get started.</p>
+                                ) : activeAppointments.map((appointment, aptIdx) => (
                                   <motion.div
-                                    key={appointment._id || appointment.id}
-                                    initial={{ opacity: 0, x: -20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: appointment.id * 0.1 }}
-                                    className="border rounded-lg p-6 hover:shadow-md transition-shadow"
+                                    key={appointment._id || appointment.id || aptIdx}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: Math.min(aptIdx * 0.05, 0.25) }}
+                                    className="border border-slate-200 rounded-xl p-4 sm:p-5 hover:shadow-md transition-shadow bg-white"
                                   >
                                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                                      <div className="flex items-start space-x-4">
-                                        <div className={`p-3 rounded-full ${
-                                          appointment.status === 'Upcoming' ? 'bg-blue-100' : 'bg-green-100'
-                                        }`}>
-                                          <Badge 
-                                            variant="outline" 
-                                            className={
-                                              appointment.status === 'completed' 
-                                                ? 'text-blue-700 border-blue-300 bg-blue-50' 
-                                                : 'text-green-700 border-green-300'
-                                            }
-                                          >
-                                            {appointment.status || 'confirmed'}
-                                          </Badge>
+                                      <div className="flex items-start gap-3.5 min-w-0">
+                                        <div className="w-10 h-10 rounded-xl bg-teal-50 text-[#006f6f] flex items-center justify-center shrink-0 border border-teal-100">
+                                          <Calendar className="w-5 h-5" />
                                         </div>
-                                        <div className="flex-1">
-                                          <div className="flex items-center gap-2 mb-2">
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
                                             <h4 className="font-semibold text-gray-900">{appointment.type}</h4>
-                                            <Badge variant={appointment.status === 'Upcoming' ? 'default' : 'secondary'}>
-                                              {appointment.status}
+                                            <Badge
+                                              variant="outline"
+                                              className="bg-emerald-50 text-emerald-700 border-emerald-200 capitalize text-xs"
+                                            >
+                                              {appointment.status || 'confirmed'}
                                             </Badge>
                                           </div>
                                           <div className="space-y-1 text-sm text-gray-600">
-                                            <p className="flex items-center">
-                                              <Clock className="w-4 h-4 mr-2" />
-                                              {new Date(appointment.date).toLocaleDateString()} at {appointment.timeSlot || appointment.time}
-                                              <span className="ml-2 text-xs text-gray-500">(IST: {appointment.timeSlot || appointment.istTime})</span>
+                                            <p className="flex items-center flex-wrap gap-1">
+                                              <Clock className="w-4 h-4 mr-1 shrink-0 text-slate-400" />
+                                              <span>{new Date(appointment.date).toLocaleDateString()} at {appointment.timeSlot || appointment.time}</span>
+                                              <span className="text-xs text-gray-500">(IST: {appointment.timeSlot || appointment.istTime})</span>
                                             </p>
                                             <p className="flex items-center">
-                                              <User className="w-4 h-4 mr-2" />
-                                              {appointment.doctor?.name || 'Dr. Ilango S. Prakasam'}
+                                              <User className="w-4 h-4 mr-2 shrink-0 text-slate-400" />
+                                              <span>{appointment.doctor?.name || 'Dr. Ilango S. Prakasam'}</span>
                                             </p>
                                             <p className="flex items-center">
-                                              <CreditCard className="w-4 h-4 mr-2" />
-                                              {getCorrectCurrency(appointment)} - {appointment.paymentStatus || 'Paid'}
+                                              <CreditCard className="w-4 h-4 mr-2 shrink-0 text-slate-400" />
+                                              <span>{getCorrectCurrency(appointment)} • {appointment.paymentStatus || 'Paid'}</span>
                                             </p>
                                           </div>
                                         </div>
@@ -1150,92 +1147,85 @@ For support: suyambu54321@gmail.com
                     <CardContent>
                       <div className="space-y-4">
                         {historyAppointments.length === 0 ? (
-                          <p className="text-center text-gray-500">No completed consultations yet.</p>
+                          <p className="text-center text-gray-500 py-4">No completed consultations yet.</p>
                         ) : (
-                          historyAppointments.map((appointment) => (
+                          historyAppointments.map((appointment, histIdx) => (
                             <motion.div
-                              key={appointment._id || appointment.id}
-                              initial={{ opacity: 0, x: -20 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: appointment.id * 0.1 }}
-                              className="border rounded-lg p-6 hover:shadow-md transition-shadow"
+                              key={appointment._id || appointment.id || histIdx}
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: Math.min(histIdx * 0.05, 0.25) }}
+                              className="border border-slate-200 rounded-xl p-4 sm:p-5 hover:shadow-md transition-shadow bg-white"
                             >
                               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                                <div className="flex items-start space-x-4">
-                                  <div className={`p-3 rounded-full ${
-                                    appointment.status === 'Upcoming' ? 'bg-blue-100' : 'bg-green-100'
-                                  }`}>
-                                    <Calendar className={`w-5 h-5 ${
-                                      appointment.status === 'Upcoming' ? 'text-blue-600' : 'text-green-600'
-                                    }`} />
+                                <div className="flex items-start gap-3.5 min-w-0">
+                                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+                                    <Calendar className="w-5 h-5" />
                                   </div>
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-2">
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
                                       <h4 className="font-semibold text-gray-900">{appointment.type}</h4>
-                                      <Badge variant={appointment.status === 'Upcoming' ? 'default' : 'secondary'}>
+                                      <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 capitalize text-xs">
                                         {appointment.status}
                                       </Badge>
-                                      {/* No Join Meeting in history for completed appointments */}
                                     </div>
                                     <div className="space-y-1 text-sm text-gray-600">
-                                      <p className="flex items-center">
-                                        <Clock className="w-4 h-4 mr-2" />
-                                        {new Date(appointment.date).toLocaleDateString()} at {appointment.timeSlot || appointment.time}
-                                        <span className="ml-2 text-xs text-gray-500">(IST: {appointment.timeSlot || appointment.istTime})</span>
+                                      <p className="flex items-center flex-wrap gap-1">
+                                        <Clock className="w-4 h-4 mr-1 shrink-0 text-slate-400" />
+                                        <span>{new Date(appointment.date).toLocaleDateString()} at {appointment.timeSlot || appointment.time}</span>
+                                        <span className="text-xs text-gray-500">(IST: {appointment.timeSlot || appointment.istTime})</span>
                                       </p>
                                       <p className="flex items-center">
-                                        <User className="w-4 h-4 mr-2" />
-                                        {appointment.doctor?.name || 'Dr. Ilango S. Prakasam'}
+                                        <User className="w-4 h-4 mr-2 shrink-0 text-slate-400" />
+                                        <span>{appointment.doctor?.name || 'Dr. Ilango S. Prakasam'}</span>
                                       </p>
                                       <p className="flex items-center">
-                                        <CreditCard className="w-4 h-4 mr-2" />
-                                        {getCorrectCurrency(appointment)} - {appointment.paymentStatus || 'Paid'}
+                                        <CreditCard className="w-4 h-4 mr-2 shrink-0 text-slate-400" />
+                                        <span>{getCorrectCurrency(appointment)} • {appointment.paymentStatus || 'Paid'}</span>
                                       </p>
                                     </div>
                                   </div>
                                 </div>
-                              </div>
-                              
-                              <div className="flex flex-col sm:flex-row gap-2">
-                                {(appointment.status === 'Upcoming' || appointment.status === 'confirmed') && (
-                                  <Button 
-                                    size="sm" 
-                                    className="bg-green-600 hover:bg-green-700"
-                                    onClick={() => {
-                                      const meetLink = appointment.meetLink;
-                                      console.log('🎥 Trying to open meet link:', meetLink);
-                                      if (meetLink && meetLink.trim() !== '') {
-                                        window.open(meetLink, '_blank');
-                                      } else {
-                                        toast.error('Meeting link not available yet. It will be provided closer to your appointment time.');
-                                      }
-                                    }}
-                                  >
-                                    <Video className="w-4 h-4 mr-2" />
-                                    Join Meeting
-                                  </Button>
-                                )}
-                                
-                                {appointment.prescription && (
+
+                                <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                                  {(appointment.status === 'Upcoming' || appointment.status === 'confirmed') && (
+                                    <Button 
+                                      size="sm" 
+                                      className="bg-green-600 hover:bg-green-700"
+                                      onClick={() => {
+                                        const meetLink = appointment.meetLink;
+                                        if (meetLink && meetLink.trim() !== '') {
+                                          window.open(meetLink, '_blank');
+                                        } else {
+                                          toast.error('Meeting link not available yet. It will be provided closer to your appointment time.');
+                                        }
+                                      }}
+                                    >
+                                      <Video className="w-4 h-4 mr-2" />
+                                      Join Meeting
+                                    </Button>
+                                  )}
+                                  
+                                  {appointment.prescription && (
+                                    <Button 
+                                      size="sm" 
+                                      variant="outline"
+                                      onClick={() => handleViewPrescription(appointment.id)}
+                                    >
+                                      <FileText className="w-4 h-4 mr-2" />
+                                      {expandedPrescriptions.has(appointment.id) ? 'Hide Prescription' : 'View Prescription'}
+                                    </Button>
+                                  )}
+
                                   <Button 
                                     size="sm" 
                                     variant="outline"
-                                    onClick={() => handleViewPrescription(appointment.id)}
+                                    onClick={() => handleDownloadReceipt(appointment)}
                                   >
-                                    <FileText className="w-4 h-4 mr-2" />
-                                    {expandedPrescriptions.has(appointment.id) ? 'Hide Prescription' : 'View Prescription'}
+                                    <Download className="w-4 h-4 mr-2" />
+                                    Download Receipt
                                   </Button>
-                                )}
-
-                                
-                                <Button 
-                                  size="sm" 
-                                  variant="outline"
-                                  onClick={() => handleDownloadReceipt(appointment)}
-                                >
-                                  <Download className="w-4 h-4 mr-2" />
-                                  Download Receipt
-                                </Button>
+                                </div>
                               </div>
 
                               {/* Prescription Details */}

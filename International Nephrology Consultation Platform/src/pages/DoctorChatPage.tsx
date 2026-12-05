@@ -300,7 +300,7 @@ export default function DoctorChatPage() {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
         <Navigation />
-        <div className="flex-1 flex items-center justify-center pt-20">
+        <div className="flex-1 flex items-center justify-center py-16">
           <div className="text-center">
             <div className="w-10 h-10 border-4 border-[#006f6f] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-gray-600 font-medium">Loading your doctor consultation...</p>
@@ -316,7 +316,7 @@ export default function DoctorChatPage() {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
         <Navigation />
-        <div className="container mx-auto px-4 pt-28 pb-16 max-w-2xl text-center">
+        <div className="container mx-auto px-4 py-12 sm:py-16 max-w-2xl text-center">
           <Card className="p-8 shadow-md border-gray-200">
             <Stethoscope className="w-16 h-16 text-[#006f6f] mx-auto mb-4 opacity-80" />
             <h2 className="text-2xl font-bold text-gray-900 mb-2">No Active Consultation Found</h2>
@@ -341,12 +341,9 @@ export default function DoctorChatPage() {
     <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
       <Navigation />
 
-      {/* Top spacer for fixed Navigation */}
-      <div className="h-16 shrink-0" />
-
-      <main className="flex-1 container mx-auto px-3 sm:px-4 py-4 md:py-6 max-w-4xl flex flex-col">
+      <main className="flex-1 container mx-auto px-3 sm:px-4 py-5 md:py-8 max-w-4xl flex flex-col">
         {/* Back Link & Ticket Selector */}
-        <div className="flex items-center justify-between mb-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-sm">
           <button
             onClick={() => navigate('/profile')}
             className="inline-flex items-center gap-1.5 text-gray-600 hover:text-[#006f6f] font-medium transition-colors"

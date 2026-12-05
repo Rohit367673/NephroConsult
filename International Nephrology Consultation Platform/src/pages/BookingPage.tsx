@@ -1715,88 +1715,88 @@ export default function BookingPage() {
             </div>
 
             <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6">
-              <motion.div variants={itemVariants} className="grid md:grid-cols-2 gap-6">
+              <motion.div variants={itemVariants} className="grid md:grid-cols-2 gap-5">
                 <div>
-                  <Label>Full Name *</Label>
+                  <Label className="mb-1.5 block">Full Name *</Label>
                   <Input
                     value={bookingData.patientInfo.name}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                     onBlur={() => handleFieldBlur('name')}
-                    className={`p-4 ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
+                    className={`h-11 px-4 ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
                     required
                     placeholder="Enter your full name"
                   />
                   {validationErrors.name && (
-                    <div className="flex items-center mt-1 text-sm text-red-600">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <div className="flex items-center mt-1.5 text-sm text-red-600">
+                      <AlertCircle className="h-4 w-4 mr-1 shrink-0" />
                       {validationErrors.name}
                     </div>
                   )}
                 </div>
                 <div>
-                  <Label>Email Address *</Label>
+                  <Label className="mb-1.5 block">Email Address *</Label>
                   <Input
                     type="email"
                     value={bookingData.patientInfo.email}
                     onChange={(e) => handleInputChange('email', e.target.value)}
                     onBlur={() => handleFieldBlur('email')}
-                    className={`p-4 ${validationErrors.email ? 'border-red-500 focus:border-red-500' : ''}`}
+                    className={`h-11 px-4 ${validationErrors.email ? 'border-red-500 focus:border-red-500' : ''}`}
                     required
                     placeholder="Enter your email address"
                   />
                   {validationErrors.email && (
-                    <div className="flex items-center mt-1 text-sm text-red-600">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <div className="flex items-center mt-1.5 text-sm text-red-600">
+                      <AlertCircle className="h-4 w-4 mr-1 shrink-0" />
                       {validationErrors.email}
                     </div>
                   )}
                 </div>
               </motion.div>
 
-              <motion.div variants={itemVariants} className="grid md:grid-cols-3 gap-6">
+              <motion.div variants={itemVariants} className="grid md:grid-cols-3 gap-5">
                 <div>
-                  <Label>Phone Number *</Label>
+                  <Label className="mb-1.5 block">Phone Number *</Label>
                   <Input
                     type="tel"
                     value={bookingData.patientInfo.phone}
                     onChange={(e) => handleInputChange('phone', e.target.value)}
                     onBlur={() => handleFieldBlur('phone')}
-                    className={`p-4 ${validationErrors.phone ? 'border-red-500 focus:border-red-500' : ''}`}
+                    className={`h-11 px-4 ${validationErrors.phone ? 'border-red-500 focus:border-red-500' : ''}`}
                     required
                     placeholder="Enter your phone number (7-15 digits)"
                   />
                   {validationErrors.phone && (
-                    <div className="flex items-center mt-1 text-sm text-red-600">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <div className="flex items-center mt-1.5 text-sm text-red-600">
+                      <AlertCircle className="h-4 w-4 mr-1 shrink-0" />
                       {validationErrors.phone}
                     </div>
                   )}
                   <div className="text-xs text-gray-500 mt-1">
-                    Examples: +91 98765 43210, (555) 123-4567, 9876543210
+                    Examples: +91 98765 43210, (555) 123-4567
                   </div>
                 </div>
                 <div>
-                  <Label>Age *</Label>
+                  <Label className="mb-1.5 block">Age *</Label>
                   <Input
                     type="number"
                     value={bookingData.patientInfo.age}
                     onChange={(e) => handleInputChange('age', e.target.value)}
                     onBlur={() => handleFieldBlur('age')}
-                    className={`p-4 ${validationErrors.age ? 'border-red-500 focus:border-red-500' : ''}`}
+                    className={`h-11 px-4 ${validationErrors.age ? 'border-red-500 focus:border-red-500' : ''}`}
                     required
                     placeholder="Enter your age"
                     min="1"
                     max="150"
                   />
                   {validationErrors.age && (
-                    <div className="flex items-center mt-1 text-sm text-red-600">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <div className="flex items-center mt-1.5 text-sm text-red-600">
+                      <AlertCircle className="h-4 w-4 mr-1 shrink-0" />
                       {validationErrors.age}
                     </div>
                   )}
                 </div>
                 <div>
-                  <Label>Gender *</Label>
+                  <Label className="mb-1.5 block">Gender *</Label>
                   <Select
                     value={bookingData.patientInfo.gender}
                     onValueChange={(value) => {
@@ -1814,7 +1814,7 @@ export default function BookingPage() {
                     }}
                     required
                   >
-                    <SelectTrigger className={`p-4 ${validationErrors.gender ? 'border-red-500 focus:border-red-500' : ''}`}>
+                    <SelectTrigger className={`h-11 px-4 ${validationErrors.gender ? 'border-red-500 focus:border-red-500' : ''}`}>
                       <SelectValue placeholder="Select gender" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1834,7 +1834,7 @@ export default function BookingPage() {
               </motion.div>
 
               <motion.div variants={itemVariants}>
-                <Label>Medical History & Current Symptoms *</Label>
+                <Label className="mb-1.5 block">Medical History & Current Symptoms *</Label>
                 <Textarea
                   value={bookingData.patientInfo.medicalHistory}
                   onChange={(e) => handleInputChange('medicalHistory', e.target.value)}
@@ -1844,8 +1844,8 @@ export default function BookingPage() {
                   required
                 />
                 {validationErrors.medicalHistory && (
-                  <div className="flex items-center mt-1 text-sm text-red-600">
-                    <AlertCircle className="h-4 w-4 mr-1" />
+                  <div className="flex items-center mt-1.5 text-sm text-red-600">
+                    <AlertCircle className="h-4 w-4 mr-1 shrink-0" />
                     {validationErrors.medicalHistory}
                   </div>
                 )}
@@ -1855,7 +1855,7 @@ export default function BookingPage() {
               </motion.div>
 
               <motion.div variants={itemVariants}>
-                <Label>Current Medications (Optional)</Label>
+                <Label className="mb-1.5 block">Current Medications (Optional)</Label>
                 <Textarea
                   value={bookingData.patientInfo.currentMedications}
                   onChange={(e) => setBookingData(prev => ({
@@ -1868,21 +1868,17 @@ export default function BookingPage() {
               </motion.div>
 
               <motion.div variants={itemVariants}>
-                <Label>Upload Medical Documents (Optional) - Max 5 files</Label>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-[#006f6f] transition-colors">
-                  <Upload className="w-12 h-12 mx-auto text-gray-400 mb-4" />
-                  <p className="text-gray-600 mb-2">Drag & drop your files or click to browse</p>
-                  <p className="text-sm text-gray-500">Support: PDF, JPG, PNG files up to 10MB each (Maximum 5 files)</p>
-                  {bookingData.uploadedFiles.length > 0 && (
-                    <div className="mt-4 text-sm text-gray-600">
-                      {bookingData.uploadedFiles.length} file(s) selected
-                    </div>
-                  )}
-                  <Input 
-                    type="file" 
-                    multiple 
-                    accept=".pdf,.jpg,.jpeg,.png" 
-                    className="mt-4 cursor-pointer" 
+                <Label className="mb-1.5 block">Upload Medical Documents (Optional) - Max 5 files</Label>
+                <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 sm:p-8 text-center hover:border-[#006f6f] bg-white transition-colors">
+                  <Upload className="w-10 h-10 mx-auto text-[#006f6f]/70 mb-3" />
+                  <p className="text-sm sm:text-base font-medium text-gray-700 mb-1">Drag & drop your files or click to browse</p>
+                  <p className="text-xs sm:text-sm text-gray-500 mb-4">Support: PDF, JPG, PNG files up to 10MB each (Maximum 5 files)</p>
+                  <input
+                    id="booking-file-upload"
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    className="hidden"
                     onChange={(e) => {
                       const files = Array.from(e.target.files || []);
                       if (files.length + bookingData.uploadedFiles.length > 5) {
@@ -1894,11 +1890,48 @@ export default function BookingPage() {
                         ...prev,
                         uploadedFiles: [...prev.uploadedFiles, ...files]
                       }));
+                      e.target.value = '';
                     }}
                     disabled={bookingData.uploadedFiles.length >= 5}
                   />
+                  <label
+                    htmlFor="booking-file-upload"
+                    className={`inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                      bookingData.uploadedFiles.length >= 5
+                        ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                        : 'bg-[#006f6f] hover:bg-[#005555] text-white cursor-pointer shadow-xs'
+                    }`}
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    Choose Lab Reports
+                  </label>
+                  {bookingData.uploadedFiles.length > 0 && (
+                    <div className="mt-4 space-y-2 text-left max-w-lg mx-auto">
+                      {bookingData.uploadedFiles.map((file, idx) => (
+                        <div key={`${file.name}-${idx}`} className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-4 h-4 text-[#006f6f] shrink-0" />
+                            <span className="truncate font-medium text-slate-800">{file.name}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBookingData(prev => ({
+                                ...prev,
+                                uploadedFiles: prev.uploadedFiles.filter((_, i) => i !== idx)
+                              }));
+                            }}
+                            className="text-slate-400 hover:text-red-600 font-bold px-1.5 py-0.5 rounded shrink-0"
+                            title="Remove file"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {bookingData.uploadedFiles.length >= 5 && (
-                    <p className="text-sm text-red-600 mt-2">Maximum file limit reached</p>
+                    <p className="text-sm text-amber-700 font-medium mt-3">Maximum 5 files limit reached</p>
                   )}
                 </div>
               </motion.div>
@@ -2097,32 +2130,37 @@ export default function BookingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white overflow-x-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white overflow-x-hidden flex flex-col">
       <Navigation />
-      {/* Spacer for fixed top navigation bar so progress steps are never covered on mobile */}
-      <div className="h-16 md:h-20 shrink-0" />
-      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-10 max-w-5xl">
-        {/* Progress Steps */}
+      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-10 max-w-5xl flex-1">
+        {/* Progress Steps with Labels */}
         <motion.div 
-          initial={{ opacity: 0, y: -20 }}
+          initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex justify-center mb-6 md:mb-10 overflow-x-auto"
+          transition={{ duration: 0.25 }}
+          className="flex justify-center mb-6 md:mb-10 overflow-x-auto pb-1"
         >
-          <div className="flex items-center space-x-2 md:space-x-8 min-w-max px-2 sm:px-4">
-            {(isDoctorChat ? [1, 2, 3] : [1, 2, 3, 4]).map((s, idx, arr) => (
+          <div className="flex items-start space-x-2 sm:space-x-4 md:space-x-8 min-w-max px-2 sm:px-4">
+            {(isDoctorChat
+              ? [{ s: 1, label: 'Plan' }, { s: 2, label: 'Reports & Info' }, { s: 3, label: 'Confirm' }]
+              : [{ s: 1, label: 'Plan' }, { s: 2, label: 'Schedule' }, { s: 3, label: 'Details' }, { s: 4, label: 'Confirm' }]
+            ).map(({ s, label }, idx, arr) => (
               <div key={s} className="flex items-center">
-                <motion.div
-                  className={`w-8 h-8 md:w-12 md:h-12 rounded-full flex items-center justify-center text-sm md:text-base font-semibold ${
-                    s <= step ? 'bg-[#006f6f] text-white' : 'bg-gray-200 text-gray-600'
-                  }`}
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ type: "spring", stiffness: 300 }}
-                >
-                  {s < step ? <CheckCircle2 className="w-4 h-4 md:w-6 md:h-6" /> : s}
-                </motion.div>
+                <div className="flex flex-col items-center gap-1.5">
+                  <div
+                    className={`w-9 h-9 md:w-11 md:h-11 rounded-full flex items-center justify-center text-sm md:text-base font-semibold transition-colors ${
+                      s <= step ? 'bg-[#006f6f] text-white shadow-xs' : 'bg-gray-200 text-gray-600'
+                    }`}
+                  >
+                    {s < step ? <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5" /> : s}
+                  </div>
+                  <span className={`text-[11px] sm:text-xs font-semibold ${s <= step ? 'text-[#006f6f]' : 'text-gray-500'}`}>
+                    {label}
+                  </span>
+                </div>
                 {idx < arr.length - 1 && (
                   <div
-                    className={`w-8 md:w-16 h-1 mx-2 md:mx-4 ${
+                    className={`w-8 sm:w-12 md:w-16 h-1 mx-2 sm:mx-3 md:mx-4 -mt-5 rounded-full ${
                       s < step ? 'bg-[#006f6f]' : 'bg-gray-200'
                     }`}
                   />
@@ -2161,11 +2199,11 @@ export default function BookingPage() {
               </Alert>
             )}
 
-            <div className="flex justify-between pt-6 border-t border-gray-200">
+            <div className="flex flex-col-reverse sm:flex-row justify-between gap-3 mt-8 pt-6 border-t border-gray-200">
               <Button
                 variant="outline"
                 onClick={handleBack}
-                className="flex items-center space-x-2"
+                className="flex items-center justify-center space-x-2 h-11 px-6"
                 disabled={step === 1}
               >
                 <ChevronLeft className="h-4 w-4" />

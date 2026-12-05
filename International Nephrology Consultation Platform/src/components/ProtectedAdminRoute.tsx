@@ -10,7 +10,8 @@ interface ProtectedAdminRouteProps {
 // Admin email addresses
 const ADMIN_EMAILS = [
   'rohit367673@gmail.com',
-  'suyambu54321@gmail.com'
+  'suyambu54321@gmail.com',
+  'drs.ilangos@gmail.com'
 ];
 
 export function ProtectedAdminRoute({ children }: ProtectedAdminRouteProps) {

@@ -8,9 +8,6 @@ export function PublicLayout() {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Navigation */}
       <Navigation />
-      
-      {/* Spacer for fixed navigation */}
-      <div className="h-20"></div>
 
       {/* Main Content */}
       <main className="flex-1">

@@ -3,14 +3,14 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from './ui/button';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Menu, 
-  X, 
-  LogOut, 
-  User, 
-  TrendingUp, 
-  Calendar, 
-  Bot 
+import {
+  Menu,
+  X,
+  LogOut,
+  User,
+  TrendingUp,
+  Calendar,
+  Bot
 } from 'lucide-react';
 
 interface NavigationProps {
@@ -24,86 +24,99 @@ export function Navigation({ onLoginOpen, onSignupOpen }: NavigationProps) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const triggerLogin = () => {
+    setIsMenuOpen(false);
+    if (onLoginOpen) {
+      onLoginOpen();
+    } else {
+      navigate('/?action=login', { state: { showLogin: true } });
+    }
+  };
+
+  const triggerSignup = () => {
+    setIsMenuOpen(false);
+    if (onSignupOpen) {
+      onSignupOpen();
+    } else {
+      navigate('/?action=signup');
+    }
+  };
+
   const handleNavigation = (path: string) => {
-    console.log('Navigation attempt:', { path, user: !!user, loading, hasUserData: !!user?.email });
-    
-    // Always allow navigation if still loading user data
+    // Allow navigation while auth settles
     if (loading) {
-      console.log('Still loading, allowing navigation to:', path);
       navigate(path);
       setIsMenuOpen(false);
       return;
     }
-    
-    // Check if user has valid session data (email is a good indicator)
+
     const hasValidSession = user && user.email;
-    
-    // Only block navigation for protected routes if no valid session
+
     if (!hasValidSession && (path === '/booking' || path === '/profile' || path === '/ai-doctor' || path.includes('dashboard'))) {
-      console.log('No valid session, blocking navigation to:', path);
       try {
         sessionStorage.setItem('redirect_after_login', path);
       } catch {}
-      if (onLoginOpen) onLoginOpen();
+      triggerLogin();
       return;
     }
-    
-    console.log('Navigating to:', path);
+
     navigate(path);
     setIsMenuOpen(false);
   };
 
+  const isActive = (path: string) => location.pathname === path;
+
   return (
-    <motion.header 
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      className="bg-white/95 backdrop-blur-md border-b border-gray-200 fixed top-0 left-0 right-0 z-50 h-16"
-    >
-      <div className="w-full px-4 md:px-8">
-        <div className="flex items-center justify-between h-16">
-          <motion.div 
-            className="flex items-center space-x-3 cursor-pointer shrink-0" 
+    <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-50 shadow-2xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-3">
+          {/* Brand Logo */}
+          <div
+            className="flex items-center gap-2.5 cursor-pointer shrink-0 group"
             onClick={() => navigate('/')}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
           >
-            <div className="w-10 h-10 rounded-lg overflow-hidden">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-xs group-hover:scale-105 transition-transform">
               <img src="/logo.svg" alt="NephroConsult Logo" className="w-full h-full object-cover" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-gray-900">NephroConsult</h1>
-              <p className="text-xs text-[#0d9488] whitespace-nowrap">International Kidney Care</p>
+            <div className="leading-tight">
+              <span className="block text-base sm:text-lg font-bold text-slate-900 tracking-tight">NephroConsult</span>
+              <span className="block text-[11px] font-medium text-[#006f6f] whitespace-nowrap">International Kidney Care</span>
             </div>
-          </motion.div>
+          </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8 ml-8">
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => handleNavigation('/')}
-              className={location.pathname === '/' ? 'text-[#0d9488]' : ''}
+              className={`px-2.5 lg:px-3 text-sm font-medium ${isActive('/') ? 'text-[#006f6f] bg-teal-50/70' : 'text-slate-700 hover:text-[#006f6f]'}`}
             >
               Home
             </Button>
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => handleNavigation('/about')}
-              className={location.pathname === '/about' ? 'text-[#0d9488]' : ''}
+              className={`px-2.5 lg:px-3 text-sm font-medium ${isActive('/about') ? 'text-[#006f6f] bg-teal-50/70' : 'text-slate-700 hover:text-[#006f6f]'}`}
             >
               About
             </Button>
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => handleNavigation('/booking')}
-              className="text-[#0d9488] hover:text-[#0f766e]"
+              className={`px-2.5 lg:px-3 text-sm font-semibold whitespace-nowrap ${isActive('/booking') ? 'text-[#006f6f] bg-teal-50/70' : 'text-[#006f6f] hover:bg-teal-50/60'}`}
             >
-              <Calendar className="w-4 h-4 mr-2" />
-              Book Appointment
+              <Calendar className="w-4 h-4 mr-1.5 shrink-0" />
+              <span className="hidden lg:inline">Book Appointment</span>
+              <span className="lg:hidden">Book</span>
             </Button>
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => handleNavigation('/contact')}
-              className={location.pathname === '/contact' ? 'text-[#0d9488]' : ''}
+              className={`px-2.5 lg:px-3 text-sm font-medium ${isActive('/contact') ? 'text-[#006f6f] bg-teal-50/70' : 'text-slate-700 hover:text-[#006f6f]'}`}
             >
               Contact
             </Button>
@@ -111,103 +124,119 @@ export function Navigation({ onLoginOpen, onSignupOpen }: NavigationProps) {
             {/* AI Doctor Link */}
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => handleNavigation('/ai-doctor')}
-              className={location.pathname === '/ai-doctor' ? 'text-[#006f6f]' : 'text-[#006f6f] hover:text-[#005555] transition-colors duration-200 font-medium whitespace-nowrap flex items-center gap-1'}
+              className={`px-2.5 lg:px-3 text-sm font-medium whitespace-nowrap flex items-center gap-1.5 ${
+                isActive('/ai-doctor') ? 'text-[#006f6f] bg-teal-50/70' : 'text-[#006f6f] hover:bg-teal-50/60'
+              }`}
             >
-              <Bot className="w-4 h-4" />
+              <Bot className="w-4 h-4 shrink-0" />
               <span>AI Doctor</span>
-              <span className="text-xs bg-[#006f6f]/10 text-[#006f6f] px-2 py-0.5 rounded-full">New</span>
+              <span className="hidden xl:inline-block text-[10px] font-semibold bg-[#006f6f]/10 text-[#006f6f] px-1.5 py-0.5 rounded-full">
+                New
+              </span>
             </Button>
 
+            <div className="h-5 w-px bg-slate-200 mx-1.5 hidden lg:block" />
+
             {user ? (
-              <>
+              <div className="flex items-center gap-1.5 lg:gap-2">
                 {user.role === 'admin' && (
                   <Button
                     variant="ghost"
+                    size="sm"
                     onClick={() => handleNavigation('/admin')}
-                    className={location.pathname === '/admin' ? 'text-[#006f6f]' : ''}
+                    className={`px-2.5 lg:px-3 text-sm font-medium whitespace-nowrap ${isActive('/admin') ? 'text-[#006f6f] bg-teal-50/70' : 'text-slate-700 hover:text-[#006f6f]'}`}
                   >
-                    <TrendingUp className="w-4 h-4 mr-2" />
-                    Admin Panel
+                    <TrendingUp className="w-4 h-4 mr-1.5 shrink-0" />
+                    Admin
                   </Button>
                 )}
                 <Button
                   variant="ghost"
+                  size="sm"
                   onClick={() => handleNavigation('/profile')}
-                  className={location.pathname === '/profile' ? 'text-[#006f6f]' : ''}
+                  className={`px-2.5 lg:px-3 text-sm font-medium whitespace-nowrap ${isActive('/profile') ? 'text-[#006f6f] bg-teal-50/70' : 'text-slate-700 hover:text-[#006f6f]'}`}
                 >
-                  <User className="w-4 h-4 mr-2" />
+                  <User className="w-4 h-4 mr-1.5 shrink-0" />
                   Profile
                 </Button>
-                <Button variant="outline" onClick={logout}>
-                  <LogOut className="w-4 h-4 mr-2" />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={logout}
+                  className="px-3 text-sm font-medium border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  <LogOut className="w-4 h-4 mr-1.5 shrink-0" />
                   Logout
                 </Button>
-              </>
+              </div>
             ) : (
-              <>
-                <Button variant="outline" onClick={onLoginOpen}>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={triggerLogin}
+                  className="px-3.5 text-sm font-medium border-slate-200 text-slate-700 hover:bg-slate-50"
+                >
                   Login
                 </Button>
-                <Button onClick={onSignupOpen} className="bg-[#006f6f] hover:bg-[#005555]">
+                <Button
+                  size="sm"
+                  onClick={triggerSignup}
+                  className="px-3.5 text-sm font-semibold bg-[#006f6f] hover:bg-[#005555] text-white"
+                >
                   Sign Up
                 </Button>
-              </>
+              </div>
             )}
           </nav>
 
           {/* Mobile menu and profile */}
-          <div className="flex items-center space-x-3 md:hidden">
-            {/* Profile Photo for Mobile */}
+          <div className="flex items-center gap-2.5 md:hidden">
             {user && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <button
+                type="button"
                 onClick={() => handleNavigation('/profile')}
+                className="w-9 h-9 rounded-full overflow-hidden border-2 border-teal-600/20 shadow-xs shrink-0"
+                aria-label="Open profile"
               >
-                <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-lg">
-                  {user.avatar ? (
-                    <img 
-                      src={user.avatar} 
-                      alt={user.name}
-                      className="w-full h-full object-cover"
-                      crossOrigin="anonymous"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        console.log('Profile image failed to load, trying fallback methods');
-                        
-                        // Try alternative Google image URL
-                        const currentSrc = e.currentTarget.src;
-                        if (currentSrc.includes('googleusercontent.com') && !currentSrc.includes('proxy')) {
-                          const newSrc = `https://images.weserv.nl/?url=${encodeURIComponent(currentSrc)}&w=200&h=200&fit=cover&mask=circle`;
-                          e.currentTarget.src = newSrc;
-                          return;
-                        }
-                        
-                        // If all methods fail, show fallback
-                        e.currentTarget.style.display = 'none';
-                        const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                        if (fallback) fallback.style.display = 'flex';
-                      }}
-                    />
-                  ) : null}
-                  <div 
-                    className="w-full h-full bg-gradient-to-br from-[#006f6f] to-[#004f4f] flex items-center justify-center"
-                    style={{ display: user.avatar ? 'none' : 'flex' }}
-                  >
-                    <span className="text-white text-xs font-semibold">
-                      {user.name?.charAt(0)?.toUpperCase() || 'U'}
-                    </span>
-                  </div>
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    className="w-full h-full object-cover"
+                    crossOrigin="anonymous"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const currentSrc = e.currentTarget.src;
+                      if (currentSrc.includes('googleusercontent.com') && !currentSrc.includes('proxy')) {
+                        e.currentTarget.src = `https://images.weserv.nl/?url=${encodeURIComponent(currentSrc)}&w=200&h=200&fit=cover&mask=circle`;
+                        return;
+                      }
+                      e.currentTarget.style.display = 'none';
+                      const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                      if (fallback) fallback.style.display = 'flex';
+                    }}
+                  />
+                ) : null}
+                <div
+                  className="w-full h-full bg-gradient-to-br from-[#006f6f] to-[#004f4f] flex items-center justify-center"
+                  style={{ display: user.avatar ? 'none' : 'flex' }}
+                >
+                  <span className="text-white text-xs font-semibold">
+                    {user.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </span>
                 </div>
-              </motion.button>
+              </button>
             )}
-            
-            {/* Mobile menu button */}
+
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="h-9 w-9 p-0"
+              aria-label="Toggle navigation menu"
             >
               {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
@@ -221,91 +250,89 @@ export function Navigation({ onLoginOpen, onSignupOpen }: NavigationProps) {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="md:hidden border-t border-gray-200 py-4 px-4 space-y-2 overflow-hidden bg-white shadow-lg"
+              transition={{ duration: 0.2 }}
+              className="md:hidden border-t border-slate-200 py-3 space-y-1.5 overflow-hidden bg-white"
             >
               <Button
                 variant="ghost"
-                className="w-full justify-start"
+                className={`w-full justify-start ${isActive('/') ? 'text-[#006f6f] bg-teal-50/70 font-semibold' : ''}`}
                 onClick={() => handleNavigation('/')}
               >
                 Home
               </Button>
               <Button
                 variant="ghost"
-                className="w-full justify-start"
+                className={`w-full justify-start ${isActive('/about') ? 'text-[#006f6f] bg-teal-50/70 font-semibold' : ''}`}
                 onClick={() => handleNavigation('/about')}
               >
-                About
+                About Dr. Ilango
               </Button>
               <Button
                 variant="ghost"
-                className="w-full justify-start text-[#006f6f]"
+                className="w-full justify-start text-[#006f6f] font-semibold"
                 onClick={() => handleNavigation('/booking')}
               >
-                <Calendar className="w-4 h-4 mr-2" />
+                <Calendar className="w-4 h-4 mr-2 shrink-0" />
                 Book Appointment
               </Button>
               <Button
                 variant="ghost"
-                className="w-full justify-start"
+                className={`w-full justify-start ${isActive('/contact') ? 'text-[#006f6f] bg-teal-50/70 font-semibold' : ''}`}
                 onClick={() => handleNavigation('/contact')}
               >
                 Contact
               </Button>
-
-              {/* AI Doctor Link - Mobile */}
               <Button
                 variant="ghost"
-                className="w-full justify-start text-[#006f6f] hover:text-[#005555] transition-colors duration-200 font-medium py-2 flex items-center gap-2"
-                onClick={() => {
-                  handleNavigation('/ai-doctor');
-                  setIsMenuOpen(false);
-                }}
+                className="w-full justify-start text-[#006f6f] font-medium flex items-center gap-2"
+                onClick={() => handleNavigation('/ai-doctor')}
               >
-                <Bot className="w-4 h-4" />
+                <Bot className="w-4 h-4 shrink-0" />
                 <span>AI Doctor</span>
                 <span className="text-xs bg-[#006f6f]/10 text-[#006f6f] px-2 py-0.5 rounded-full">New</span>
               </Button>
 
-              {user ? (
-                <>
-                  {user.role === 'admin' && (
+              <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                {user ? (
+                  <>
+                    {user.role === 'admin' && (
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-start"
+                        onClick={() => handleNavigation('/admin')}
+                      >
+                        <TrendingUp className="w-4 h-4 mr-2 shrink-0" />
+                        Admin Panel
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       className="w-full justify-start"
-                      onClick={() => handleNavigation('/admin')}
+                      onClick={() => handleNavigation('/profile')}
                     >
-                      <TrendingUp className="w-4 h-4 mr-2" />
-                      Admin Panel
+                      <User className="w-4 h-4 mr-2 shrink-0" />
+                      Profile
                     </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start"
-                    onClick={() => handleNavigation('/profile')}
-                  >
-                    <User className="w-4 h-4 mr-2" />
-                    Profile
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start" onClick={logout}>
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Logout
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="outline" className="w-full justify-start" onClick={onLoginOpen}>
-                    Login
-                  </Button>
-                  <Button className="w-full justify-start bg-[#006f6f] hover:bg-[#005555]" onClick={onSignupOpen}>
-                    Sign Up
-                  </Button>
-                </>
-              )}
+                    <Button variant="outline" className="w-full justify-start" onClick={logout}>
+                      <LogOut className="w-4 h-4 mr-2 shrink-0" />
+                      Logout
+                    </Button>
+                  </>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <Button variant="outline" className="w-full" onClick={triggerLogin}>
+                      Login
+                    </Button>
+                    <Button className="w-full bg-[#006f6f] hover:bg-[#005555] text-white" onClick={triggerSignup}>
+                      Sign Up
+                    </Button>
+                  </div>
+                )}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-    </motion.header>
+    </header>
   );
 }

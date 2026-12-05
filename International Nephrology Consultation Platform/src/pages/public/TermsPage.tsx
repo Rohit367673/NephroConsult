@@ -1,4 +1,6 @@
 import { motion } from 'motion/react';
+import { Navigation } from '../../components/Navigation';
+import Footer from '../../components/Footer';
 
 export function TermsPage() {
   const sections = [
@@ -40,13 +42,14 @@ export function TermsPage() {
   ];
 
   return (
-    <div className="bg-gray-50 min-h-screen">
-      <div className="container-medical py-16">
+    <div className="bg-gray-50 min-h-screen flex flex-col">
+      <Navigation />
+      <div className="container-medical py-10 sm:py-16 flex-1">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl border border-gray-100 p-8 md:p-12"
+          transition={{ duration: 0.35 }}
+          className="max-w-4xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-lg border border-gray-100 p-6 sm:p-10 md:p-12"
         >
           <div className="mb-10 text-center">
             <span className="inline-block px-4 py-1 text-sm font-semibold text-[#006f6f] bg-[#006f6f]/10 rounded-full mb-4">
@@ -69,14 +72,15 @@ export function TermsPage() {
             ))}
           </div>
 
-          <div className="mt-12 p-6 bg-[#006f6f]/5 rounded-2xl border border-[#006f6f]/10">
+          <div className="mt-10 p-6 bg-[#006f6f]/5 rounded-2xl border border-[#006f6f]/10">
             <h3 className="text-lg font-semibold text-[#006f6f] mb-2">Need Assistance?</h3>
             <p className="text-sm text-gray-600">
-              If you have questions about these terms or require clarification, please contact our support team at <a href="mailto:suyambu54321@gmail.com" className="text-[#006f6f] font-medium">suyambu54321@gmail.com</a>.
+              If you have questions about these terms or require clarification, please contact our support team at <a href="mailto:suyambu54321@gmail.com" className="text-[#006f6f] font-medium hover:underline">suyambu54321@gmail.com</a>.
             </p>
           </div>
         </motion.div>
       </div>
+      <Footer />
     </div>
   );
 }

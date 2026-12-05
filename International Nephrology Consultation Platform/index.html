@@ -51,7 +51,7 @@
       <meta property="twitter:creator" content="@DrIlangoPrakasam">
       <meta property="twitter:site" content="@NephroConsult">
       <!-- PWA & Mobile -->
-      <meta name="theme-color" content="#0ea5e9">
+      <meta name="theme-color" content="#006f6f">
       <meta name="mobile-web-app-capable" content="yes">
       <meta name="apple-mobile-web-app-capable" content="yes">
       <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -182,27 +182,17 @@
       </script>
       
       <div id="root"></div>
-      <script type="module" src="/src/main.tsx?v=1-0-6"></script>
-      
-      <!-- Aggressive cache busting script -->
+      <script type="module" src="/src/main.tsx"></script>
+
+      <!-- Module loading fallback recovery -->
       <script>
-        // Comprehensive cache clearing
         (function() {
-          // Force reload only if module loading fails (avoid clearing storage on every load)
           window.addEventListener('error', function(e) {
             if (e && e.message && e.message.includes('Expected a JavaScript-or-Wasm module script')) {
               setTimeout(() => window.location.reload(), 100);
             }
           });
         })();
-      </script>
-
-      <!-- AI Healthcare Assistant Widget (Floating Chat Bubble) -->
-      <!-- Replace [INSERT_YOUR_RENDER_BACKEND_URL_HERE] with your actual backend URL -->
-      <script
-        src="[INSERT_YOUR_RENDER_BACKEND_URL_HERE]/widget.js"
-        data-clinic-id="nephroconsult-test"
-        defer>
       </script>
     </body>
   </html>

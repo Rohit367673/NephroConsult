@@ -197,9 +197,6 @@ export default function AIDoctorPage() {
         onLoginOpen={() => navigate('/?action=login')}
         onSignupOpen={() => navigate('/?action=signup')}
       />
-      
-      {/* Spacer for fixed navigation header (80px) */}
-      <div className="h-20 shrink-0"></div>
 
       {/* Cashfree loading overlay (shown when processing payment from iframe postMessage) */}
       {cashfreeStatus !== 'idle' && (
