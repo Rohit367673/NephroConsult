@@ -86,15 +86,19 @@ function LoginModal({ isOpen, onClose, onSignupOpen }: {
     e.preventDefault();
     setIsLoading(true);
     
-    const success = await login(formData.email, formData.password);
+    const cleanEmail = formData.email.trim().toLowerCase();
+    const success = await login(cleanEmail, formData.password);
     
     if (success) {
       onClose();
       toast.success('Welcome back!');
       const target = sessionStorage.getItem('redirect_after_login');
+      const adminEmails = ['rohit367673@gmail.com', 'suyambu54321@gmail.com', 'drs.ilangos@gmail.com'];
       if (target) {
         sessionStorage.removeItem('redirect_after_login');
         navigate(target);
+      } else if (adminEmails.includes(cleanEmail)) {
+        navigate('/admin');
       } else {
         navigate('/profile');
       }

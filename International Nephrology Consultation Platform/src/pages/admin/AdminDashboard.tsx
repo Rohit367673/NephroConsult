@@ -177,7 +177,7 @@ export default function AdminDashboard() {
   // Verify admin access
   useEffect(() => {
     const adminEmails = ['rohit367673@gmail.com', 'suyambu54321@gmail.com', 'drs.ilangos@gmail.com'];
-    if (!user || !adminEmails.includes(user.email || '')) {
+    if (!user || !adminEmails.includes((user.email || '').toLowerCase().trim())) {
       toast.error('Unauthorized access. Redirecting...');
       navigate('/');
       return;

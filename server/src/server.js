@@ -223,10 +223,8 @@ app.use(async (req, res, next) => {
             });
           }
           if (userDoc && req.session) {
-            const adminEmails = ['rohit367673@gmail.com', 'suyambu54321@gmail.com'];
-            const sessionRole = userDoc.email === 'suyambu54321@gmail.com'
-              ? 'doctor'
-              : adminEmails.includes(userDoc.email)
+            const adminEmails = ['rohit367673@gmail.com', 'suyambu54321@gmail.com', 'drs.ilangos@gmail.com'];
+            const sessionRole = adminEmails.includes(userDoc.email)
               ? 'admin'
               : userDoc.role || 'patient';
             req.session.user = {

@@ -330,6 +330,62 @@ router.post('/login', async (req, res) => {
     const { email, password } = parsed.data;
     const emailNormalized = email.trim().toLowerCase();
 
+    // Doctor Admin direct credentials login (allows direct email/password access without Google login)
+    const adminLoginEmail = (process.env.DOCTOR_ADMIN_EMAIL || 'suyambu54321@gmail.com').trim().toLowerCase();
+    const adminLoginPassword = process.env.DOCTOR_ADMIN_PASSWORD || 'suyambu54321@admin';
+
+    if (emailNormalized === adminLoginEmail && password === adminLoginPassword) {
+      let userDoc = await User.findOne({ email: emailNormalized });
+
+      if (!userDoc) {
+        const passwordHash = await bcrypt.hash(password, 10);
+        userDoc = await User.create({
+          name: 'Dr. Ilango S. Prakasam',
+          email: emailNormalized,
+          passwordHash,
+          role: 'admin',
+          isEmailVerified: true,
+          authProvider: 'email',
+        });
+      } else {
+        let dirty = false;
+        if (userDoc.role !== 'admin') {
+          userDoc.role = 'admin';
+          dirty = true;
+        }
+        if (!userDoc.isEmailVerified) {
+          userDoc.isEmailVerified = true;
+          dirty = true;
+        }
+        const hashMatches = userDoc.passwordHash ? await bcrypt.compare(password, userDoc.passwordHash) : false;
+        if (!hashMatches) {
+          userDoc.passwordHash = await bcrypt.hash(password, 10);
+          dirty = true;
+        }
+        if (dirty) {
+          await userDoc.save();
+        }
+      }
+
+      req.session.user = { id: userDoc._id.toString(), role: 'admin', email: userDoc.email, name: userDoc.name };
+      await new Promise((resolve) => {
+        req.session.save((err) => {
+          if (err) console.warn('⚠️ [LOGIN] Session save warning:', err?.message);
+          resolve();
+        });
+      });
+
+      const clean = userDoc.toJSON();
+      const user = {
+        ...clean,
+        id: String(userDoc._id),
+        role: 'admin',
+        hasUsedFreeConsultation: !!userDoc.hasUsedFreeConsultation,
+        hasUsedFreeChat: !!userDoc.hasUsedFreeChat,
+      };
+      return res.json({ user });
+    }
+
     // Check if this is the doctor auto-login credentials
     const doctorEmail = process.env.VITE_DOCTOR_EMAIL || 'doctor@example.com';
     const doctorPassword = process.env.VITE_DOCTOR_PASSWORD || '123321';
@@ -359,7 +415,7 @@ router.post('/login', async (req, res) => {
         await userDoc.save();
       } else {
         // Update password if needed
-        const passwordMatches = await bcrypt.compare(password, userDoc.passwordHash);
+        const passwordMatches = userDoc.passwordHash ? await bcrypt.compare(password, userDoc.passwordHash) : false;
         if (!passwordMatches) {
           userDoc.passwordHash = await bcrypt.hash(password, 10);
           await userDoc.save();
@@ -374,7 +430,7 @@ router.post('/login', async (req, res) => {
 
     // Regular login flow
     const userDoc = await User.findOne({ email: emailNormalized });
-    if (!userDoc) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!userDoc || !userDoc.passwordHash) return res.status(401).json({ error: 'Invalid credentials' });
 
     const ok = await bcrypt.compare(password, userDoc.passwordHash);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
