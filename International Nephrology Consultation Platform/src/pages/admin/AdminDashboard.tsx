@@ -304,10 +304,57 @@ export default function AdminDashboard() {
     });
   };
 
+  const docCacheRef = React.useRef<Map<string, string>>(new Map());
+
+  const resolveDocumentPayload = async (doc: string): Promise<string> => {
+    if (typeof doc !== 'string' || !doc.includes('|')) return doc;
+    const cached = docCacheRef.current.get(doc);
+    if (cached) return cached;
+
+    const [, payload] = doc.split('|');
+    const userEmail = user?.email || '';
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      ...(userEmail ? { 'x-user-email': userEmail } : {})
+    };
+    const configured = import.meta.env.VITE_API_URL as string | undefined;
+    const isProd = typeof window !== 'undefined' && /(^|\.)nephroconsultation\.com$/.test(window.location.hostname);
+    const isLoopback = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const baseUrl = !isProd && isLoopback && configured ? configured : '';
+
+    if (payload.startsWith('__deferred_chat__:')) {
+      const [, ticketId, idx] = payload.split(':');
+      const res = await fetch(`${baseUrl}/api/doctor-chat/${encodeURIComponent(ticketId)}/document/${idx}?userEmail=${encodeURIComponent(userEmail)}`, {
+        credentials: 'include',
+        headers
+      });
+      if (!res.ok) throw new Error('Failed to load document');
+      const data = await res.json();
+      if (data?.doc) {
+        docCacheRef.current.set(doc, data.doc);
+        return data.doc;
+      }
+    } else if (payload.startsWith('__deferred_apt__:')) {
+      const [, aptId, idx, source] = payload.split(':');
+      const res = await fetch(`${baseUrl}/api/appointments/${encodeURIComponent(aptId)}/document/${idx}?source=${encodeURIComponent(source || 'files')}&userEmail=${encodeURIComponent(userEmail)}`, {
+        credentials: 'include',
+        headers
+      });
+      if (!res.ok) throw new Error('Failed to load appointment document');
+      const data = await res.json();
+      if (data?.doc) {
+        docCacheRef.current.set(doc, data.doc);
+        return data.doc;
+      }
+    }
+    return doc;
+  };
+
   // Document handling helper for both Video Intake & Doctor Chat documents
-  const handleViewAnyDocument = (doc: string) => {
-    if (typeof doc === 'string' && doc.includes('|')) {
-      try {
+  const handleViewAnyDocument = async (rawDoc: string) => {
+    try {
+      const doc = await resolveDocumentPayload(rawDoc);
+      if (typeof doc === 'string' && doc.includes('|')) {
         const [filename, base64Data] = doc.split('|');
         let cleanBase64 = base64Data;
         if (base64Data.includes(',')) {
@@ -329,19 +376,20 @@ export default function AdminDashboard() {
         const url = URL.createObjectURL(blob);
         window.open(url, '_blank');
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-      } catch (e) {
-        toast.error('Failed to open document preview');
+      } else if (typeof doc === 'string' && doc.startsWith('http')) {
+        window.open(doc, '_blank');
+      } else {
+        toast.info('Document format not supported for preview');
       }
-    } else if (typeof doc === 'string' && doc.startsWith('http')) {
-      window.open(doc, '_blank');
-    } else {
-      toast.info('Document format not supported for preview');
+    } catch (e) {
+      toast.error('Failed to open document preview');
     }
   };
 
-  const handleDownloadAnyDocument = (doc: string) => {
-    if (typeof doc === 'string' && doc.includes('|')) {
-      try {
+  const handleDownloadAnyDocument = async (rawDoc: string) => {
+    try {
+      const doc = await resolveDocumentPayload(rawDoc);
+      if (typeof doc === 'string' && doc.includes('|')) {
         const [filename, base64Data] = doc.split('|');
         let cleanBase64 = base64Data;
         if (base64Data.includes(',')) {
@@ -369,11 +417,11 @@ export default function AdminDashboard() {
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         toast.success(`Downloaded: ${filename}`);
-      } catch (e) {
-        toast.error('Failed to download document');
+      } else if (typeof doc === 'string' && doc.startsWith('http')) {
+        window.open(doc, '_blank');
       }
-    } else if (typeof doc === 'string' && doc.startsWith('http')) {
-      window.open(doc, '_blank');
+    } catch (e) {
+      toast.error('Failed to download document');
     }
   };
 
@@ -735,7 +783,7 @@ export default function AdminDashboard() {
                 </CardHeader>
               ) : (
                 /* Video Consultations Header */
-                <CardHeader className="sticky top-[56px] sm:static z-40 bg-white/95 supports-[backdrop-filter]:bg-white/80 backdrop-blur border-b border-slate-100 p-4 sm:p-5">
+                <CardHeader className="bg-white border-b border-slate-100 p-4 sm:p-5">
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                     <CardTitle className="text-lg font-bold text-slate-900">Video Consultations</CardTitle>
                     <Select value={filterStatus} onValueChange={setFilterStatus}>
@@ -932,8 +980,8 @@ export default function AdminDashboard() {
             {activeTab === 'doctor_chats' ? (
               selectedDoctorChat ? (
                 <Card className="border border-slate-200 shadow-sm flex flex-col rounded-xl">
-                  {/* Workspace Header - Sticky below admin navbar */}
-                  <CardHeader className="bg-white border-b border-slate-200 p-4 sm:p-5 sticky top-14 sm:top-16 z-20 shadow-xs rounded-t-xl">
+                  {/* Workspace Header - Natural scroll flow so upper panel never covers chat */}
+                  <CardHeader className="bg-white border-b border-slate-200 p-4 sm:p-5 rounded-t-xl">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -995,124 +1043,125 @@ export default function AdminDashboard() {
                         )}
                       </div>
                     </div>
-
-                    {/* Patient Medical Profile Toggle Bar */}
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => setShowPatientReportsDrawer(!showPatientReportsDrawer)}
-                        className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 hover:text-[#006f6f] transition-colors"
-                      >
-                        <FileText className="w-4 h-4 text-[#006f6f]" />
-                        <span>Patient Clinical Profile & Lab Reports ({selectedDoctorChat.documents?.length || 0})</span>
-                        {showPatientReportsDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                      </button>
-                      <span className="text-[11px] text-slate-400">
-                        Started {new Date(selectedDoctorChat.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-
-                    {/* Collapsible Patient Clinical Summary & Uploaded Reports */}
-                    <AnimatePresence>
-                      {showPatientReportsDrawer && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          className="mt-3 pt-3 border-t border-slate-100 space-y-3 overflow-hidden text-xs"
-                        >
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
-                            <div>
-                              <strong className="text-slate-900 block mb-0.5">Symptoms / Chief Complaints:</strong>
-                              <p className="text-slate-700 leading-relaxed bg-white p-2.5 rounded-lg border border-slate-200">
-                                {selectedDoctorChat.initialQuery?.symptoms || 'Report review consultation'}
-                              </p>
-                            </div>
-                            <div>
-                              <strong className="text-slate-900 block mb-0.5">Primary Question for Dr. Ilango:</strong>
-                              <p className="text-teal-900 font-medium leading-relaxed bg-teal-50/60 p-2.5 rounded-lg border border-teal-200">
-                                {selectedDoctorChat.initialQuery?.primaryQuestion || 'Comprehensive clinical opinion requested on attached reports'}
-                              </p>
-                            </div>
-                            {selectedDoctorChat.initialQuery?.duration && (
-                              <div>
-                                <strong className="text-slate-900">Duration: </strong>
-                                <span className="text-slate-700">{selectedDoctorChat.initialQuery.duration}</span>
-                              </div>
-                            )}
-                            {selectedDoctorChat.initialQuery?.currentMedications && (
-                              <div>
-                                <strong className="text-slate-900">Current Medications: </strong>
-                                <span className="text-slate-700">{selectedDoctorChat.initialQuery.currentMedications}</span>
-                              </div>
-                            )}
-                            {selectedDoctorChat.initialQuery?.medicalHistory && (
-                              <div>
-                                <strong className="text-slate-900">Medical History: </strong>
-                                <span className="text-slate-700">{selectedDoctorChat.initialQuery.medicalHistory}</span>
-                              </div>
-                            )}
-                            {selectedDoctorChat.initialQuery?.allergies && (
-                              <div>
-                                <strong className="text-red-700">Known Allergies: </strong>
-                                <span className="text-red-800 font-semibold">{selectedDoctorChat.initialQuery.allergies}</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Uploaded Lab Reports */}
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
-                                Uploaded Lab Reports ({selectedDoctorChat.documents?.length || 0})
-                              </span>
-                            </div>
-                            {selectedDoctorChat.documents && selectedDoctorChat.documents.length > 0 ? (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {selectedDoctorChat.documents.map((doc, idx) => {
-                                  const filename = typeof doc === 'string' && doc.includes('|') ? doc.split('|')[0] : `Lab-Report-${idx + 1}`;
-                                  return (
-                                    <div key={idx} className="flex items-center justify-between p-2.5 bg-white border border-slate-200 rounded-lg shadow-2xs">
-                                      <div className="flex items-center space-x-2 min-w-0 mr-2">
-                                        <FileText className="w-4 h-4 text-[#006f6f] shrink-0" />
-                                        <span className="truncate text-xs font-semibold text-slate-800">{filename}</span>
-                                      </div>
-                                      <div className="flex items-center space-x-1 shrink-0">
-                                        <Button
-                                          size="sm"
-                                          variant="outline"
-                                          className="h-7 px-2 text-xs border-slate-300 text-slate-700 hover:bg-slate-100"
-                                          onClick={() => handleViewAnyDocument(doc)}
-                                        >
-                                          <Eye className="w-3 h-3 mr-1" /> View
-                                        </Button>
-                                        <Button
-                                          size="sm"
-                                          variant="outline"
-                                          className="h-7 px-2 text-xs border-teal-300 text-[#006f6f] hover:bg-teal-50 font-semibold"
-                                          onClick={() => handleDownloadAnyDocument(doc)}
-                                        >
-                                          <Download className="w-3 h-3 mr-1" /> Download
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <p className="text-xs text-slate-400 italic bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                                No lab reports were attached with this consultation.
-                              </p>
-                            )}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
                   </CardHeader>
 
-                  {/* Chat Messages Feed (Mirroring User Interface) */}
+                  {/* Scrollable Workspace Content: Clinical Profile + Chat Timeline + Reply Composer */}
                   <CardContent className="p-4 sm:p-5 space-y-4">
-                    <div className="flex items-center justify-between pb-1">
+                    {/* Patient Medical Profile Toggle Bar (scrolls smoothly with page) */}
+                    <div className="bg-slate-50/70 rounded-xl border border-slate-200 p-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowPatientReportsDrawer(!showPatientReportsDrawer)}
+                          className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 hover:text-[#006f6f] transition-colors text-left"
+                        >
+                          <FileText className="w-4 h-4 text-[#006f6f] shrink-0" />
+                          <span>Patient Clinical Profile & Lab Reports ({selectedDoctorChat.documents?.length || 0})</span>
+                          {showPatientReportsDrawer ? <ChevronUp className="w-3.5 h-3.5 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 shrink-0" />}
+                        </button>
+                        <span className="text-[11px] text-slate-400 shrink-0">
+                          Started {new Date(selectedDoctorChat.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+
+                      <AnimatePresence>
+                        {showPatientReportsDrawer && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="mt-3 pt-3 border-t border-slate-200/80 space-y-3 overflow-hidden text-xs"
+                          >
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <div>
+                                <strong className="text-slate-900 block mb-0.5">Symptoms / Chief Complaints:</strong>
+                                <p className="text-slate-700 leading-relaxed bg-white p-2.5 rounded-lg border border-slate-200">
+                                  {selectedDoctorChat.initialQuery?.symptoms || 'Report review consultation'}
+                                </p>
+                              </div>
+                              <div>
+                                <strong className="text-slate-900 block mb-0.5">Primary Question for Dr. Ilango:</strong>
+                                <p className="text-teal-900 font-medium leading-relaxed bg-teal-50/60 p-2.5 rounded-lg border border-teal-200">
+                                  {selectedDoctorChat.initialQuery?.primaryQuestion || 'Comprehensive clinical opinion requested on attached reports'}
+                                </p>
+                              </div>
+                              {selectedDoctorChat.initialQuery?.duration && (
+                                <div>
+                                  <strong className="text-slate-900">Duration: </strong>
+                                  <span className="text-slate-700">{selectedDoctorChat.initialQuery.duration}</span>
+                                </div>
+                              )}
+                              {selectedDoctorChat.initialQuery?.currentMedications && (
+                                <div>
+                                  <strong className="text-slate-900">Current Medications: </strong>
+                                  <span className="text-slate-700">{selectedDoctorChat.initialQuery.currentMedications}</span>
+                                </div>
+                              )}
+                              {selectedDoctorChat.initialQuery?.medicalHistory && (
+                                <div>
+                                  <strong className="text-slate-900">Medical History: </strong>
+                                  <span className="text-slate-700">{selectedDoctorChat.initialQuery.medicalHistory}</span>
+                                </div>
+                              )}
+                              {selectedDoctorChat.initialQuery?.allergies && (
+                                <div>
+                                  <strong className="text-red-700">Known Allergies: </strong>
+                                  <span className="text-red-800 font-semibold">{selectedDoctorChat.initialQuery.allergies}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Uploaded Lab Reports */}
+                            <div>
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                                  Uploaded Lab Reports ({selectedDoctorChat.documents?.length || 0})
+                                </span>
+                              </div>
+                              {selectedDoctorChat.documents && selectedDoctorChat.documents.length > 0 ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {selectedDoctorChat.documents.map((doc, idx) => {
+                                    const filename = typeof doc === 'string' && doc.includes('|') ? doc.split('|')[0] : `Lab-Report-${idx + 1}`;
+                                    return (
+                                      <div key={idx} className="flex items-center justify-between p-2.5 bg-white border border-slate-200 rounded-lg shadow-2xs">
+                                        <div className="flex items-center space-x-2 min-w-0 mr-2">
+                                          <FileText className="w-4 h-4 text-[#006f6f] shrink-0" />
+                                          <span className="truncate text-xs font-semibold text-slate-800">{filename}</span>
+                                        </div>
+                                        <div className="flex items-center space-x-1 shrink-0">
+                                          <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-7 px-2 text-xs border-slate-300 text-slate-700 hover:bg-slate-100"
+                                            onClick={() => handleViewAnyDocument(doc)}
+                                          >
+                                            <Eye className="w-3 h-3 mr-1" /> View
+                                          </Button>
+                                          <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-7 px-2 text-xs border-teal-300 text-[#006f6f] hover:bg-teal-50 font-semibold"
+                                            onClick={() => handleDownloadAnyDocument(doc)}
+                                          >
+                                            <Download className="w-3 h-3 mr-1" /> Download
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-slate-400 italic bg-white p-2.5 rounded-lg border border-slate-200">
+                                  No lab reports were attached with this consultation.
+                                </p>
+                              )}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
                       <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                         Doctor-Patient Conversation Timeline
                       </span>
@@ -1121,7 +1170,7 @@ export default function AdminDashboard() {
                       </span>
                     </div>
 
-                    <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 min-h-[380px] max-h-[500px] overflow-y-auto space-y-3.5">
+                    <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 min-h-[260px] space-y-3.5">
                       {selectedDoctorChat.messages && selectedDoctorChat.messages.length > 0 ? (
                         selectedDoctorChat.messages.map((msg, index) => {
                           if (msg.sender === 'system') {

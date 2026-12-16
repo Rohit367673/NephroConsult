@@ -132,7 +132,14 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(() => getInitialCookieUser());
-  const [loading, setLoading] = useState<boolean>(() => getInitialCookieUser() === null);
+  // Only block UI on boot if we are returning from a pending Google signInWithRedirect
+  const [loading, setLoading] = useState<boolean>(() => {
+    try {
+      return getInitialCookieUser() === null && sessionStorage.getItem('nephro_firebase_redirect_pending') === '1';
+    } catch {
+      return false;
+    }
+  });
   const isRedirectProcessing = React.useRef(false);
 
   // Listen to Firebase auth state changes - this works even when getRedirectResult fails
@@ -258,14 +265,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       try {
-        // Check for Firebase redirect result with timeout guard so slow networks don't stall UI
-        if (auth) {
+        let hasPendingRedirect = false;
+        try {
+          hasPendingRedirect = sessionStorage.getItem('nephro_firebase_redirect_pending') === '1';
+        } catch {}
+
+        // Only block initial load for Firebase redirect result if a redirect was actually initiated
+        if (auth && hasPendingRedirect) {
           try {
             debugLog('checking_redirect_result', 'calling getRedirectResult');
             const redirectResult = await Promise.race([
               getRedirectResult(auth),
               new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500))
             ]);
+            try { sessionStorage.removeItem('nephro_firebase_redirect_pending'); } catch {}
             debugLog('redirect_result', { 
               hasResult: !!redirectResult, 
               hasUser: !!redirectResult?.user,

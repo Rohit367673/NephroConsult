@@ -116,7 +116,8 @@ class AuthService {
         };
       } else {
         console.log('🚀 Initiating Google redirect flow...');
-        // Start redirect flow
+        // Mark pending Firebase redirect so AuthContext only blocks initial render when returning from Google
+        try { sessionStorage.setItem('nephro_firebase_redirect_pending', '1'); } catch {}
         await signInWithRedirect(auth, googleProvider);
         console.log('🔵 [AUTH SERVICE] signInWithRedirect called, throwing redirect_in_progress');
         throw new Error('redirect_in_progress');

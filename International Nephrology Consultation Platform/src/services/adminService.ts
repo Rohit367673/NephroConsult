@@ -176,24 +176,12 @@ class AdminService {
       }
       
       const data = await response.json();
-      console.log('📋 Raw appointments from API:', data.appointments);
-      console.log('📋 Number of appointments:', data.appointments?.length || 0);
       
       // Transform appointment data to consultation format  
       const consultations: Consultation[] = (data.appointments || []).map((apt: any) => {
-        console.log('🔍 Raw appointment data for transformation:', apt);
-        console.log('📄 Document fields check:');
-        console.log('📄   apt.files:', apt.files);
-        console.log('📄   apt.intake?.documents:', apt.intake?.documents);
-        console.log('📄   apt.documents:', apt.documents);
-        console.log('📄   apt.intake:', apt.intake);
-        
-        // Process documents with better debugging - check for non-empty arrays
         const documents = (apt.files && apt.files.length > 0) ? apt.files : 
                          (apt.intake?.documents && apt.intake.documents.length > 0) ? apt.intake.documents :
                          (apt.documents && apt.documents.length > 0) ? apt.documents : [];
-        console.log('📄 Final documents array:', documents);
-        console.log('📄 Documents array length:', documents.length);
         
         return {
           id: apt._id,

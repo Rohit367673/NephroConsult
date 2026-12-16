@@ -429,22 +429,44 @@ router.get('/appointments/doctor-debug', requireRole('doctor', 'admin'), async (
   }
 });
 
+function stripAptDocsArray(aptId, docs, source) {
+  if (!Array.isArray(docs)) return [];
+  return docs.map((doc, idx) => {
+    if (typeof doc !== 'string') return doc;
+    const pipeIdx = doc.indexOf('|');
+    if (pipeIdx === -1) return doc;
+    const filename = doc.slice(0, pipeIdx);
+    const payload = doc.slice(pipeIdx + 1);
+    if (payload.startsWith('http://') || payload.startsWith('https://')) {
+      return doc;
+    }
+    return `${filename}|__deferred_apt__:${aptId}:${idx}:${source}`;
+  });
+}
+
 // Doctor-specific appointments endpoint  
 router.get('/appointments/doctor', requireRole('doctor', 'admin'), async (req, res) => {
   try {
-    console.log('📋 Doctor appointments endpoint called');
-    console.log('📋 Session user:', req.session?.user);
-    console.log('📋 User role:', req.session?.user?.role);
-    
+    const includeDocs = req.query.includeDocs === '1';
     // Fetch all appointments for doctors (they can see all appointments)
-    const appointments = await Appointment.find({})
+    const rawAppointments = await Appointment.find({})
       .sort({ date: 1, timeSlot: 1 })
       .limit(100)
       .lean();
-    
-    const sessionUser = req.session.user;
-    console.log(`📋 Doctor ${sessionUser?.email} fetched ${appointments.length} appointments`);
-    console.log('📋 Sample appointment data:', appointments[0]);
+
+    const appointments = includeDocs
+      ? rawAppointments
+      : rawAppointments.map((apt) => {
+          const aptId = String(apt._id);
+          return {
+            ...apt,
+            files: stripAptDocsArray(aptId, apt.files, 'files'),
+            documents: stripAptDocsArray(aptId, apt.documents, 'documents'),
+            intake: apt.intake
+              ? { ...apt.intake, documents: stripAptDocsArray(aptId, apt.intake.documents, 'intake') }
+              : apt.intake,
+          };
+        });
     
     return res.json({ 
       appointments,
@@ -886,6 +908,39 @@ router.post('/appointments', requireAuth, async (req, res) => {
     return res.json({ appointment });
   } catch (e) {
     return res.status(500).json({ error: 'Failed to create appointment' });
+  }
+});
+
+// Get appointment single document on demand
+router.get('/appointments/:id/document/:docIndex', requireAuth, async (req, res) => {
+  try {
+    const idSchema = z.object({ id: z.string().regex(/^[a-fA-F0-9]{24}$/) });
+    const idParsed = idSchema.safeParse({ id: req.params.id });
+    if (!idParsed.success) return res.status(400).json({ error: 'Invalid id' });
+    const idx = parseInt(req.params.docIndex, 10);
+    if (Number.isNaN(idx) || idx < 0) return res.status(400).json({ error: 'Invalid document index' });
+
+    const appt = await Appointment.findById(idParsed.data.id).select('patient files documents intake.documents').lean();
+    if (!appt) return res.status(404).json({ error: 'Not found' });
+
+    const me = req.session.user;
+    if (me.role !== 'doctor' && me.role !== 'admin' && String(appt.patient?.id) !== String(me.id)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    const source = String(req.query.source || 'files');
+    const arr =
+      source === 'intake'
+        ? appt.intake?.documents
+        : source === 'documents'
+        ? appt.documents
+        : appt.files;
+    const doc = Array.isArray(arr) ? arr[idx] : undefined;
+    if (!doc) return res.status(404).json({ error: 'Document not found' });
+
+    return res.json({ success: true, doc });
+  } catch (e) {
+    return res.status(500).json({ error: 'Failed to fetch appointment document' });
   }
 });
 

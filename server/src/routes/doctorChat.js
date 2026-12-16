@@ -323,6 +323,21 @@ router.get('/mine', async (req, res) => {
   }
 });
 
+function stripChatDocPayloads(ticketId, docs) {
+  if (!Array.isArray(docs)) return [];
+  return docs.map((doc, idx) => {
+    if (typeof doc !== 'string') return doc;
+    const pipeIdx = doc.indexOf('|');
+    if (pipeIdx === -1) return doc;
+    const filename = doc.slice(0, pipeIdx);
+    const payload = doc.slice(pipeIdx + 1);
+    if (payload.startsWith('http://') || payload.startsWith('https://')) {
+      return doc;
+    }
+    return `${filename}|__deferred_chat__:${ticketId}:${idx}`;
+  });
+}
+
 /**
  * GET /api/doctor-chat/admin/all
  * Fetch all doctor chat consultations for Doctor / Admin panel
@@ -333,7 +348,7 @@ router.get('/admin/all', async (req, res) => {
       return res.status(403).json({ error: 'Forbidden: Doctor or Admin access required' });
     }
 
-    const { status, search } = req.query;
+    const { status, search, includeDocs } = req.query;
     const filter = {};
 
     if (status && status !== 'all') {
@@ -349,18 +364,70 @@ router.get('/admin/all', async (req, res) => {
       ];
     }
 
-    const chats = await DoctorChat.find(filter).sort({ updatedAt: -1 }).limit(200).lean();
+    const [rawChats, countsAgg] = await Promise.all([
+      DoctorChat.find(filter).sort({ updatedAt: -1 }).limit(100).lean(),
+      DoctorChat.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }])
+    ]);
+
+    const countMap = Object.fromEntries(countsAgg.map((row) => [row._id, row.count]));
+    const waitingDoctor = countMap.waiting_doctor || 0;
+    const doctorReplied = countMap.doctor_replied || 0;
+    const closed = countMap.closed || 0;
     const stats = {
-      total: await DoctorChat.countDocuments({}),
-      waitingDoctor: await DoctorChat.countDocuments({ status: 'waiting_doctor' }),
-      doctorReplied: await DoctorChat.countDocuments({ status: 'doctor_replied' }),
-      closed: await DoctorChat.countDocuments({ status: 'closed' }),
+      total: waitingDoctor + doctorReplied + closed,
+      waitingDoctor,
+      doctorReplied,
+      closed,
     };
+
+    const chats = includeDocs === '1'
+      ? rawChats
+      : rawChats.map((c) => ({
+          ...c,
+          documents: stripChatDocPayloads(c.ticketId, c.documents),
+        }));
 
     return res.json({ success: true, chats, stats });
   } catch (err) {
     console.error('Error fetching admin doctor chats:', err);
     return res.status(500).json({ error: 'Failed to fetch doctor chats for admin' });
+  }
+});
+
+/**
+ * GET /api/doctor-chat/:ticketId/document/:docIndex
+ * On-demand fetch of a single attached lab report for fast list loading
+ */
+router.get('/:ticketId/document/:docIndex', async (req, res) => {
+  try {
+    const { ticketId, docIndex } = req.params;
+    const idx = parseInt(docIndex, 10);
+    if (Number.isNaN(idx) || idx < 0) {
+      return res.status(400).json({ error: 'Invalid document index' });
+    }
+
+    const chat = await DoctorChat.findOne({ ticketId }).select('documents patient.email').lean();
+    if (!chat) {
+      return res.status(404).json({ error: 'Consultation chat not found' });
+    }
+
+    if (!isDoctorOrAdmin(req)) {
+      const userEmail = (req.session?.user?.email || req.query.email || '').toLowerCase().trim();
+      const patientEmail = (chat.patient?.email || '').toLowerCase().trim();
+      if (!userEmail || userEmail !== patientEmail) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+    }
+
+    const doc = Array.isArray(chat.documents) ? chat.documents[idx] : undefined;
+    if (!doc) {
+      return res.status(404).json({ error: 'Document not found' });
+    }
+
+    return res.json({ success: true, doc });
+  } catch (err) {
+    console.error('Error fetching doctor chat document:', err);
+    return res.status(500).json({ error: 'Failed to fetch document' });
   }
 });
 
