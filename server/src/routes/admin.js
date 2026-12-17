@@ -1,7 +1,7 @@
 import express from 'express';
 import { requireRole } from '../middlewares/auth.js';
 import Appointment from '../models/Appointment.js';
-import { sendPrescriptionEmail, sendEmail } from '../utils/email.js';
+import { sendPrescriptionEmail, sendEmail, sendDualNotification, escapeHtml } from '../utils/email.js';
 import { z } from 'zod';
 
 const router = express.Router();
@@ -57,27 +57,38 @@ router.post('/appointments/:id/prescription', requireRole('doctor', 'admin'), as
     );
     if (!appt) return res.status(404).json({ error: 'Not found' });
 
-    // Notify patient
+    // Notify BOTH patient and doctor
     try {
       const meds = (medicines || []).map(m => {
-        const parts = [m.name];
-        if (m.dosage) parts.push(m.dosage);
-        if (m.frequency) parts.push(m.frequency);
+        const parts = [escapeHtml(m.name)];
+        if (m.dosage) parts.push(escapeHtml(m.dosage));
+        if (m.frequency) parts.push(escapeHtml(m.frequency));
         const text = parts.join(' — ');
-        return m.link ? `<li><a href="${m.link}">${text}</a></li>` : `<li>${text}</li>`;
+        return m.link ? `<li><a href="${escapeHtml(m.link)}">${text}</a></li>` : `<li>${text}</li>`;
       }).join('');
 
-      await sendPrescriptionEmail(
-        appt.patient.email,
-        'Your prescription is available',
-        `<p>Dear ${appt.patient.name},</p>
+      const patientHtml = `<p>Dear ${escapeHtml(appt.patient.name)},</p>
          <p>Your prescription from the recent consultation is now available.</p>
-         ${notes ? `<p><b>Notes:</b> ${notes}</p>` : ''}
+         ${notes ? `<p><b>Notes:</b> ${escapeHtml(notes)}</p>` : ''}
          ${meds ? `<p><b>Medicines:</b></p><ul>${meds}</ul>` : ''}
          ${nextConsultationDate ? `<p>Next consultation date: ${new Date(nextConsultationDate).toLocaleDateString()}</p>` : ''}
          <p>You can also view it anytime on your profile page.</p>
-         <p>— NephroConsult</p>`
-      );
+         <p>— NephroConsult</p>`;
+
+      const doctorHtml = `<p>Dear Dr. Ilango,</p>
+         <p>Prescription saved and delivered to <strong>${escapeHtml(appt.patient.name)}</strong> (${escapeHtml(appt.patient.email)}).</p>
+         ${notes ? `<p><b>Notes:</b> ${escapeHtml(notes)}</p>` : ''}
+         ${meds ? `<p><b>Medicines:</b></p><ul>${meds}</ul>` : ''}
+         <p>— NephroConsult</p>`;
+
+      await sendDualNotification({
+        patientEmail: appt.patient.email,
+        patientSubject: 'Your prescription is available - NephroConsult',
+        patientHtml,
+        doctorSubject: `Prescription Sent to ${appt.patient.name} - NephroConsult`,
+        doctorHtml,
+        category: 'prescription',
+      });
     } catch {}
 
     return res.json({ appointment: appt });
@@ -96,15 +107,23 @@ router.post('/appointments/:id/complete', requireRole('doctor', 'admin'), async 
     if (!appt) return res.status(404).json({ error: 'Not found' });
 
     try {
-      await sendEmail(
-        appt.patient.email,
-        'Consultation completed',
-        `<p>Dear ${appt.patient.name},</p>
-         <p>Your consultation on ${appt.date} at ${appt.timeSlot} has been marked as completed.</p>
+      const patientHtml = `<p>Dear ${escapeHtml(appt.patient.name)},</p>
+         <p>Your consultation on ${escapeHtml(appt.date)} at ${escapeHtml(appt.timeSlot)} has been marked as completed.</p>
          <p>${appt.prescription ? 'A prescription has been added to your profile.' : ''}</p>
-         <p>— NephroConsult</p>`,
-        { category: 'consultation' }
-      );
+         <p>— NephroConsult</p>`;
+
+      const doctorHtml = `<p>Dear Dr. Ilango,</p>
+         <p>The consultation with <strong>${escapeHtml(appt.patient.name)}</strong> (${escapeHtml(appt.patient.email)}) on ${escapeHtml(appt.date)} at ${escapeHtml(appt.timeSlot)} has been marked completed.</p>
+         <p>— NephroConsult</p>`;
+
+      await sendDualNotification({
+        patientEmail: appt.patient.email,
+        patientSubject: 'Consultation Completed - NephroConsult',
+        patientHtml,
+        doctorSubject: `Consultation Completed: ${appt.patient.name} - NephroConsult`,
+        doctorHtml,
+        category: 'consultation',
+      });
     } catch {}
 
     return res.json({ appointment: appt });

@@ -149,3 +149,52 @@ export async function sendBookingEmail(to, subject, html) {
     critical: false // Booking confirmed in DB
   });
 }
+
+export function escapeHtml(value = '') {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function getDoctorRecipients() {
+  const candidates = [env.OWNER_EMAIL, env.DOCTOR_EMAIL]
+    .map((v) => (typeof v === 'string' ? v.trim().toLowerCase() : ''))
+    .filter(Boolean);
+  const unique = Array.from(new Set(candidates));
+  return unique.length > 0 ? unique : ['suyambu54321@gmail.com'];
+}
+
+export async function sendDualNotification({
+  patientEmail,
+  patientSubject,
+  patientHtml,
+  doctorSubject,
+  doctorHtml,
+  category = 'consultation'
+}) {
+  const tasks = [];
+  const cleanPatientEmail = typeof patientEmail === 'string' ? patientEmail.trim() : '';
+
+  if (cleanPatientEmail && patientSubject && patientHtml) {
+    tasks.push(
+      sendEmail(cleanPatientEmail, patientSubject, patientHtml, { category, critical: false })
+        .catch((err) => ({ ok: false, error: err?.message }))
+    );
+  }
+
+  const doctorRecipients = getDoctorRecipients();
+  if (doctorSubject && doctorHtml) {
+    for (const doctorEmail of doctorRecipients) {
+      tasks.push(
+        sendEmail(doctorEmail, doctorSubject, doctorHtml, { category, critical: false })
+          .catch((err) => ({ ok: false, error: err?.message }))
+      );
+    }
+  }
+
+  if (tasks.length === 0) return [];
+  return Promise.allSettled(tasks);
+}

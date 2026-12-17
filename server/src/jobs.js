@@ -1,6 +1,6 @@
 import Agenda from 'agenda';
 import { env } from './config.js';
-import { sendReminderEmail } from './utils/email.js';
+import { sendReminderEmail, getDoctorRecipients } from './utils/email.js';
 import { getConsultationReminderTemplate } from './utils/emailTemplates.js';
 
 let agenda = null;
@@ -57,9 +57,12 @@ export async function scheduleAppointmentReminder(appointment) {
       html: patientReminderTemplate.html
     });
 
-    // Doctor reminder (if doctor email available)
-    const doctorEmail = appointment?.doctor?.email;
-    if (doctorEmail) {
+    // Doctor reminder(s)
+    const doctorRecipients = Array.from(new Set([
+      ...(appointment?.doctor?.email ? [String(appointment.doctor.email).trim().toLowerCase()] : []),
+      ...getDoctorRecipients(),
+    ]));
+    for (const doctorEmail of doctorRecipients) {
       const doctorReminderTemplate = getConsultationReminderTemplate(
         appointment.patient.name,
         'Dr. Ilango S. Prakasam',

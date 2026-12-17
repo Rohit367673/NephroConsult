@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireAuth } from '../middlewares/auth.js';
-import { sendPaymentEmail, sendBookingEmail } from '../utils/email.js';
+import { sendPaymentEmail, sendBookingEmail, sendDualNotification, escapeHtml } from '../utils/email.js';
 import { cashfreeService } from '../services/cashfreeService.js';
 import { z } from 'zod';
 import crypto from 'crypto';
@@ -371,10 +371,11 @@ router.post('/verify-payment', async (req, res) => {
             await User.findOneAndUpdate({ email: patientEmail.toLowerCase().trim() }, { $set: { hasUsedFreeChat: true } }).catch(() => {});
           }
 
-          // Email & Telegram notifications for doctor_chat
+          // Email notifications to BOTH doctor and patient + Telegram for doctor_chat
           try {
-            const doctorRecipient = (env.OWNER_EMAIL && env.OWNER_EMAIL.trim()) ? env.OWNER_EMAIL.trim() : 'suyambu54321@gmail.com';
             const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
+            const chatLink = `${siteUrl}/doctor-chat?ticketId=${createdDoctorChat.ticketId}`;
+            const safeName = escapeHtml(patientName);
             const doctorHtml = `
               <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
@@ -385,14 +386,14 @@ router.post('/verify-payment', async (req, res) => {
                   <p style="font-size: 15px; margin-top: 0;">Dear Dr. Ilango,</p>
                   <p>A patient has submitted their medical query and uploaded reports for your review:</p>
                   <div style="background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px; margin-bottom: 16px;">
-                    <p style="margin: 0 0 8px;"><strong>Patient:</strong> ${patientName} (${patientAge ? `${patientAge} yrs` : ''} ${patientGender || ''})</p>
-                    <p style="margin: 0 0 8px;"><strong>Email:</strong> ${patientEmail}</p>
-                    <p style="margin: 0 0 8px;"><strong>Phone:</strong> ${patientPhone || 'Not provided'}</p>
+                    <p style="margin: 0 0 8px;"><strong>Patient:</strong> ${safeName} (${patientAge ? `${escapeHtml(patientAge)} yrs` : ''} ${escapeHtml(patientGender || '')})</p>
+                    <p style="margin: 0 0 8px;"><strong>Email:</strong> ${escapeHtml(patientEmail)}</p>
+                    <p style="margin: 0 0 8px;"><strong>Phone:</strong> ${escapeHtml(patientPhone || 'Not provided')}</p>
                     <p style="margin: 0 0 8px;"><strong>Uploaded Reports:</strong> ${docs.length} file(s)</p>
-                    <p style="margin: 0 0 8px;"><strong>Fee Paid:</strong> ${currency === 'INR' ? '₹' : '$'}${amount} ${currency}</p>
+                    <p style="margin: 0 0 8px;"><strong>Fee Paid:</strong> ${currency === 'INR' ? '₹' : '$'}${amount} ${escapeHtml(currency)}</p>
                     <p style="margin: 0;"><strong>Patient's Message:</strong></p>
                     <div style="background: #f3f4f6; padding: 10px; border-radius: 4px; margin-top: 6px; font-style: italic;">
-                      ${initialQuery}
+                      ${escapeHtml(initialQuery).replace(/\n/g, '<br/>')}
                     </div>
                   </div>
                   <div style="text-align: center; margin: 20px 0;">
@@ -403,9 +404,42 @@ router.post('/verify-payment', async (req, res) => {
                 </div>
               </div>
             `;
-            await sendBookingEmail(doctorRecipient, `New Doctor Chat Request (${createdDoctorChat.ticketId}) - ${patientName}`, doctorHtml);
+
+            const patientHtml = `
+              <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0; text-align: center;">
+                  <h2 style="margin: 0; font-size: 20px;">Consultation Received — Dr. Ilango S. Prakasam</h2>
+                  <p style="margin: 4px 0 0; opacity: 0.9; font-size: 14px;">Ticket: <strong>${createdDoctorChat.ticketId}</strong></p>
+                </div>
+                <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+                  <p style="font-size: 15px; margin-top: 0;">Dear ${safeName},</p>
+                  <p>Thank you for submitting your reports. Your consultation has been received and assigned to <strong>Dr. Ilango S. Prakasam (Sr. Nephrologist)</strong>.</p>
+                  <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 14px; margin-bottom: 16px; color: #065f46;">
+                    <h4 style="margin: 0 0 6px; font-size: 15px;">⏳ What happens next?</h4>
+                    <p style="margin: 0; font-size: 14px;">Dr. Ilango personally reviews cases within <strong>12 to 24 hours</strong>. You do not need to wait on the website. We will email you immediately once Dr. Ilango replies or prescribes advice.</p>
+                  </div>
+                  <div style="text-align: center; margin: 24px 0;">
+                    <a href="${chatLink}" style="background: #006f6f; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                      View Your Consultation Chat
+                    </a>
+                  </div>
+                  <p style="font-size: 12px; color: #6b7280; text-align: center;">
+                    You can also access this chat anytime from your NephroConsult profile.
+                  </p>
+                </div>
+              </div>
+            `;
+
+            await sendDualNotification({
+              patientEmail,
+              patientSubject: `Consultation Received (${createdDoctorChat.ticketId}) - NephroConsult`,
+              patientHtml,
+              doctorSubject: `New Doctor Chat Request (${createdDoctorChat.ticketId}) - ${patientName}`,
+              doctorHtml,
+              category: 'booking',
+            });
           } catch (err) {
-            console.warn('⚠️ Doctor chat notification to doctor failed:', err?.message);
+            console.warn('⚠️ Doctor chat emails failed:', err?.message);
           }
 
           try {
@@ -421,40 +455,6 @@ router.post('/verify-payment', async (req, res) => {
               medicalHistory: `${docs.length} lab report document(s) uploaded`,
             });
           } catch {}
-
-          try {
-            if (patientEmail) {
-              const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
-              const chatLink = `${siteUrl}/doctor-chat?ticketId=${createdDoctorChat.ticketId}`;
-              const patientHtml = `
-                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-                  <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0; text-align: center;">
-                    <h2 style="margin: 0; font-size: 20px;">Consultation Received — Dr. Ilango S. Prakasam</h2>
-                    <p style="margin: 4px 0 0; opacity: 0.9; font-size: 14px;">Ticket: <strong>${createdDoctorChat.ticketId}</strong></p>
-                  </div>
-                  <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
-                    <p style="font-size: 15px; margin-top: 0;">Dear ${patientName},</p>
-                    <p>Thank you for submitting your reports. Your consultation has been received and assigned to <strong>Dr. Ilango S. Prakasam (Sr. Nephrologist)</strong>.</p>
-                    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 14px; margin-bottom: 16px; color: #065f46;">
-                      <h4 style="margin: 0 0 6px; font-size: 15px;">⏳ What happens next?</h4>
-                      <p style="margin: 0; font-size: 14px;">Dr. Ilango personally reviews cases within <strong>12 to 24 hours</strong>. You do not need to wait on the website. We will email you immediately once Dr. Ilango replies or prescribes advice.</p>
-                    </div>
-                    <div style="text-align: center; margin: 24px 0;">
-                      <a href="${chatLink}" style="background: #006f6f; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
-                        View Your Consultation Chat
-                      </a>
-                    </div>
-                    <p style="font-size: 12px; color: #6b7280; text-align: center;">
-                      You can also access this chat anytime from your NephroConsult profile.
-                    </p>
-                  </div>
-                </div>
-              `;
-              await sendBookingEmail(patientEmail, `Consultation Received (${createdDoctorChat.ticketId}) - NephroConsult`, patientHtml);
-            }
-          } catch (err) {
-            console.warn('⚠️ Doctor chat confirmation to patient failed:', err?.message);
-          }
         } else if (!details.date || !details.time) {
           console.warn('⚠️ Payment verification: Missing date/time even after parsing order note; cannot create appointment automatically');
         } else {
@@ -590,39 +590,40 @@ router.post('/verify-payment', async (req, res) => {
           console.warn('⚠️ Telegram notification failed:', telegramErr.message);
         }
 
-        // Send booking confirmation email (best-effort)
+        // Send booking confirmation email to BOTH patient and doctor in parallel
         try {
           const recipient = patientEmail || userDoc?.email;
-          if (recipient) {
-            const html = `
-              <p>Dear ${patientName || 'Patient'},</p>
-              <p>Your consultation has been confirmed.</p>
-              <p><strong>Date:</strong> ${createdAppointment.date}<br/>
-              <strong>Time:</strong> ${createdAppointment.timeSlot}<br/>
-              <strong>Type:</strong> ${createdAppointment.type}<br/>
-              <strong>Amount:</strong> ${createdAppointment.price.symbol}${createdAppointment.price.amount} ${createdAppointment.price.currency}</p>
-              <p><a href="${createdAppointment.meetLink}">Join Video Consultation</a></p>
-            `;
-            await sendBookingEmail(recipient, 'Booking Confirmed - NephroConsult', html);
-          }
+          const html = `
+            <p>Dear ${escapeHtml(patientName || 'Patient')},</p>
+            <p>Your consultation has been confirmed.</p>
+            <p><strong>Date:</strong> ${escapeHtml(createdAppointment.date)}<br/>
+            <strong>Time:</strong> ${escapeHtml(createdAppointment.timeSlot)}<br/>
+            <strong>Type:</strong> ${escapeHtml(createdAppointment.type)}<br/>
+            <strong>Amount:</strong> ${createdAppointment.price.symbol}${createdAppointment.price.amount} ${escapeHtml(createdAppointment.price.currency)}</p>
+            <p><a href="${createdAppointment.meetLink}">Join Video Consultation</a></p>
+          `;
 
-          // Also notify doctor about the new booking (best-effort)
-          try {
-            const doctorRecipient = (env.OWNER_EMAIL && env.OWNER_EMAIL.trim()) ? env.OWNER_EMAIL.trim() : 'suyambu54321@gmail.com';
-            const doctorHtml = `
-              <p>Dear Doctor,</p>
-              <p>A new consultation has been booked.</p>
-              <p><strong>Patient:</strong> ${patientName || 'Unknown'} (${patientEmail || 'no-email'})<br/>
-              <strong>Date:</strong> ${createdAppointment.date}<br/>
-              <strong>Time:</strong> ${createdAppointment.timeSlot}<br/>
-              <strong>Type:</strong> ${createdAppointment.type}<br/>
-              <strong>Amount:</strong> ${createdAppointment.price.symbol}${createdAppointment.price.amount} ${createdAppointment.price.currency}</p>
-              <p><a href="${createdAppointment.meetLink}">Meet Link</a></p>
-            `;
-            await sendBookingEmail(doctorRecipient, 'New Consultation Booked - NephroConsult', doctorHtml);
-          } catch {}
+          const doctorHtml = `
+            <p>Dear Doctor,</p>
+            <p>A new consultation has been booked.</p>
+            <p><strong>Patient:</strong> ${escapeHtml(patientName || 'Unknown')} (${escapeHtml(patientEmail || 'no-email')})<br/>
+            <strong>Date:</strong> ${escapeHtml(createdAppointment.date)}<br/>
+            <strong>Time:</strong> ${escapeHtml(createdAppointment.timeSlot)}<br/>
+            <strong>Type:</strong> ${escapeHtml(createdAppointment.type)}<br/>
+            <strong>Amount:</strong> ${createdAppointment.price.symbol}${createdAppointment.price.amount} ${escapeHtml(createdAppointment.price.currency)}</p>
+            <p><a href="${createdAppointment.meetLink}">Meet Link</a></p>
+          `;
+
+          await sendDualNotification({
+            patientEmail: recipient,
+            patientSubject: 'Booking Confirmed - NephroConsult',
+            patientHtml: html,
+            doctorSubject: 'New Consultation Booked - NephroConsult',
+            doctorHtml,
+            category: 'booking',
+          });
         } catch (emailErr) {
-          console.warn('⚠️ Booking confirmation email failed:', emailErr.message);
+          console.warn('⚠️ Booking confirmation emails failed:', emailErr.message);
         }
       }
       // Clear the snapshot after use (success path)

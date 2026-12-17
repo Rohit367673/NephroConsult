@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import DoctorChat from '../models/DoctorChat.js';
 import User from '../models/User.js';
-import { sendEmail } from '../utils/email.js';
+import { sendEmail, sendDualNotification, escapeHtml } from '../utils/email.js';
 import { telegramService } from '../services/telegramService.js';
 import { env } from '../config.js';
 
@@ -198,10 +198,15 @@ router.post('/free-create', async (req, res) => {
 
     console.log('✅ Free DoctorChat created successfully:', createdDoctorChat.ticketId);
 
-    // Send notifications to Dr. Ilango & Telegram alert
+    // Send notifications to Dr. Ilango & confirmation to Patient + Telegram alert
     try {
-      const doctorRecipient = (env.OWNER_EMAIL && env.OWNER_EMAIL.trim()) ? env.OWNER_EMAIL.trim() : 'suyambu54321@gmail.com';
       const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
+      const safeName = escapeHtml(patientName);
+      const safeEmail = escapeHtml(patientEmail);
+      const safePhone = escapeHtml(patientPhone || 'Not provided');
+      const safeQuery = escapeHtml(initialQuery);
+      const chatLink = `${siteUrl}/doctor-chat?ticketId=${createdDoctorChat.ticketId}`;
+
       const doctorHtml = `
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
           <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
@@ -212,14 +217,14 @@ router.post('/free-create', async (req, res) => {
             <p style="font-size: 15px; margin-top: 0;">Dear Dr. Ilango,</p>
             <p>A patient has submitted their medical query and uploaded reports for your review (1st Free Chat Offer):</p>
             <div style="background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px; margin-bottom: 16px;">
-              <p style="margin: 0 0 8px;"><strong>Patient:</strong> ${patientName} (${patientAge ? `${patientAge} yrs` : ''} ${patientGender || ''})</p>
-              <p style="margin: 0 0 8px;"><strong>Email:</strong> ${patientEmail}</p>
-              <p style="margin: 0 0 8px;"><strong>Phone:</strong> ${patientPhone || 'Not provided'}</p>
+              <p style="margin: 0 0 8px;"><strong>Patient:</strong> ${safeName} (${patientAge ? `${escapeHtml(patientAge)} yrs` : ''} ${escapeHtml(patientGender || '')})</p>
+              <p style="margin: 0 0 8px;"><strong>Email:</strong> ${safeEmail}</p>
+              <p style="margin: 0 0 8px;"><strong>Phone:</strong> ${safePhone}</p>
               <p style="margin: 0 0 8px;"><strong>Uploaded Reports:</strong> ${docs.length} file(s)</p>
               <p style="margin: 0 0 8px;"><strong>Status:</strong> 🎁 1st Free Chat Consultation</p>
               <p style="margin: 0;"><strong>Patient's Message:</strong></p>
               <div style="background: #f3f4f6; padding: 10px; border-radius: 4px; margin-top: 6px; font-style: italic;">
-                ${initialQuery}
+                ${safeQuery.replace(/\n/g, '<br/>')}
               </div>
             </div>
             <div style="text-align: center; margin: 20px 0;">
@@ -230,9 +235,42 @@ router.post('/free-create', async (req, res) => {
           </div>
         </div>
       `;
-      await sendEmail(doctorRecipient, `New Doctor Chat Request [FREE 1st] (${createdDoctorChat.ticketId}) - ${patientName}`, doctorHtml);
+
+      const patientHtml = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0; text-align: center;">
+            <h2 style="margin: 0; font-size: 20px;">Consultation Received — Dr. Ilango S. Prakasam</h2>
+            <p style="margin: 4px 0 0; opacity: 0.9; font-size: 14px;">Ticket: <strong>${createdDoctorChat.ticketId}</strong> (1st Chat Free)</p>
+          </div>
+          <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+            <p style="font-size: 15px; margin-top: 0;">Dear ${safeName},</p>
+            <p>Thank you for submitting your reports. Your complimentary 1st consultation has been received and assigned to <strong>Dr. Ilango S. Prakasam (Sr. Nephrologist)</strong>.</p>
+            <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 14px; margin-bottom: 16px; color: #065f46;">
+              <h4 style="margin: 0 0 6px; font-size: 15px;">⏳ What happens next?</h4>
+              <p style="margin: 0; font-size: 14px;">Dr. Ilango personally reviews cases within <strong>12 to 24 hours</strong>. You do not need to wait on the website. We will email you immediately once Dr. Ilango replies or prescribes advice.</p>
+            </div>
+            <div style="text-align: center; margin: 24px 0;">
+              <a href="${chatLink}" style="background: #006f6f; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                View Your Consultation Chat
+              </a>
+            </div>
+            <p style="font-size: 12px; color: #6b7280; text-align: center;">
+              You can also access this chat anytime from your NephroConsult profile.
+            </p>
+          </div>
+        </div>
+      `;
+
+      await sendDualNotification({
+        patientEmail,
+        patientSubject: `Consultation Received (${createdDoctorChat.ticketId}) - NephroConsult`,
+        patientHtml,
+        doctorSubject: `New Doctor Chat Request [FREE 1st] (${createdDoctorChat.ticketId}) - ${patientName}`,
+        doctorHtml,
+        category: 'doctor_chat_created',
+      });
     } catch (err) {
-      console.warn('⚠️ Doctor chat notification to doctor failed:', err?.message);
+      console.warn('⚠️ Doctor chat creation notifications failed:', err?.message);
     }
 
     try {
@@ -248,40 +286,6 @@ router.post('/free-create', async (req, res) => {
         medicalHistory: `${docs.length} lab report document(s) uploaded`,
       });
     } catch {}
-
-    try {
-      if (patientEmail) {
-        const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
-        const chatLink = `${siteUrl}/doctor-chat?ticketId=${createdDoctorChat.ticketId}`;
-        const patientHtml = `
-          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0; text-align: center;">
-              <h2 style="margin: 0; font-size: 20px;">Consultation Received — Dr. Ilango S. Prakasam</h2>
-              <p style="margin: 4px 0 0; opacity: 0.9; font-size: 14px;">Ticket: <strong>${createdDoctorChat.ticketId}</strong> (1st Chat Free)</p>
-            </div>
-            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
-              <p style="font-size: 15px; margin-top: 0;">Dear ${patientName},</p>
-              <p>Thank you for submitting your reports. Your complimentary 1st consultation has been received and assigned to <strong>Dr. Ilango S. Prakasam (Sr. Nephrologist)</strong>.</p>
-              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 14px; margin-bottom: 16px; color: #065f46;">
-                <h4 style="margin: 0 0 6px; font-size: 15px;">⏳ What happens next?</h4>
-                <p style="margin: 0; font-size: 14px;">Dr. Ilango personally reviews cases within <strong>12 to 24 hours</strong>. You do not need to wait on the website. We will email you immediately once Dr. Ilango replies or prescribes advice.</p>
-              </div>
-              <div style="text-align: center; margin: 24px 0;">
-                <a href="${chatLink}" style="background: #006f6f; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
-                  View Your Consultation Chat
-                </a>
-              </div>
-              <p style="font-size: 12px; color: #6b7280; text-align: center;">
-                You can also access this chat anytime from your NephroConsult profile.
-              </p>
-            </div>
-          </div>
-        `;
-        await sendEmail(patientEmail, `Consultation Received (${createdDoctorChat.ticketId}) - NephroConsult`, patientHtml);
-      }
-    } catch (err) {
-      console.warn('⚠️ Doctor chat confirmation to patient failed:', err?.message);
-    }
 
     return res.status(201).json({
       success: true,
@@ -510,62 +514,89 @@ router.post('/:ticketId/message', async (req, res) => {
 
     const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
 
+    const safePatientName = escapeHtml(chat.patient?.name || 'Patient');
+    const safeMsgHtml = escapeHtml(text.trim()).replace(/\n/g, '<br/>');
+    const chatUrl = `${siteUrl}/doctor-chat?ticketId=${chat.ticketId}`;
+    const adminUrl = `${siteUrl}/admin`;
+
     if (doctorUser) {
       chat.status = 'doctor_replied';
       await chat.save();
 
-      // Send Email Notification to Patient
+      // Send Email Notification to BOTH Patient and Doctor on doctor reply
       try {
         const patientEmail = chat.patient?.email;
-        if (patientEmail) {
-          const chatUrl = `${siteUrl}/doctor-chat?ticketId=${chat.ticketId}`;
-          const emailHtml = `
-            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="background: #006f6f; color: white; padding: 18px 20px; border-radius: 8px 8px 0 0;">
-                <h2 style="margin: 0; font-size: 20px;">New Message from Dr. Ilango S. Prakasam</h2>
-                <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Consultation #${chat.ticketId}</p>
+        const patientHtml = `
+          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: #006f6f; color: white; padding: 18px 20px; border-radius: 8px 8px 0 0;">
+              <h2 style="margin: 0; font-size: 20px;">New Message from Dr. Ilango S. Prakasam</h2>
+              <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Consultation #${chat.ticketId}</p>
+            </div>
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+              <p style="font-size: 15px; margin-top: 0;">Dear ${safePatientName},</p>
+              <p><strong>Dr. Ilango</strong> has reviewed your consultation and replied:</p>
+              <div style="background: white; border-left: 4px solid #006f6f; padding: 16px; border-radius: 4px; margin: 16px 0; font-size: 15px; color: #1f2937;">
+                ${safeMsgHtml}
               </div>
-              <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
-                <p style="font-size: 15px; margin-top: 0;">Dear ${chat.patient?.name || 'Patient'},</p>
-                <p><strong>Dr. Ilango</strong> has reviewed your consultation and replied:</p>
-                <div style="background: white; border-left: 4px solid #006f6f; padding: 16px; border-radius: 4px; margin: 16px 0; font-size: 15px; color: #1f2937;">
-                  ${text.trim().replace(/\n/g, '<br/>')}
-                </div>
-                <div style="text-align: center; margin: 26px 0;">
-                  <a href="${chatUrl}" style="background: #006f6f; color: white; padding: 12px 26px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 15px; display: inline-block;">
-                    Open Doctor Chat & Reply
-                  </a>
-                </div>
-                <p style="font-size: 12px; color: #6b7280; text-align: center; margin-bottom: 0;">
-                  You can reply directly in the chat or view your consultation history anytime from your profile.
-                </p>
+              <div style="text-align: center; margin: 26px 0;">
+                <a href="${chatUrl}" style="background: #006f6f; color: white; padding: 12px 26px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 15px; display: inline-block;">
+                  Open Doctor Chat & Reply
+                </a>
+              </div>
+              <p style="font-size: 12px; color: #6b7280; text-align: center; margin-bottom: 0;">
+                You can reply directly in the chat or view your consultation history anytime from your profile.
+              </p>
+            </div>
+          </div>
+        `;
+        const doctorHtml = `
+          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
+              <h2 style="margin: 0; font-size: 18px;">Reply Sent Confirmation</h2>
+              <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Consultation #${chat.ticketId} • Patient: ${safePatientName}</p>
+            </div>
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+              <p style="margin-top: 0;">Your reply was sent and ${safePatientName} (${escapeHtml(patientEmail || 'no email')}) has been notified:</p>
+              <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0; font-size: 14px;">
+                ${safeMsgHtml}
+              </div>
+              <div style="text-align: center; margin: 20px 0;">
+                <a href="${adminUrl}" style="background: #006f6f; color: white; padding: 11px 22px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                  Open Admin Panel
+                </a>
               </div>
             </div>
-          `;
-          await sendEmail(patientEmail, `Dr. Ilango replied to your consultation (#${chat.ticketId})`, emailHtml);
-        }
+          </div>
+        `;
+        await sendDualNotification({
+          patientEmail,
+          patientSubject: `Dr. Ilango replied to your consultation (#${chat.ticketId})`,
+          patientHtml,
+          doctorSubject: `Reply Sent to ${chat.patient?.name || 'Patient'} (#${chat.ticketId}) - NephroConsult`,
+          doctorHtml,
+          category: 'doctor_chat_reply',
+        });
       } catch (emailErr) {
-        console.warn('⚠️ Failed to send doctor reply email to patient:', emailErr?.message);
+        console.warn('⚠️ Failed to send doctor reply notifications:', emailErr?.message);
       }
     } else {
       chat.status = 'waiting_doctor';
       await chat.save();
 
-      // Send Email & Telegram Notification to Doctor
+      // Send Email Notification to BOTH Doctor and Patient on patient reply
       try {
-        const doctorRecipient = (env.OWNER_EMAIL && env.OWNER_EMAIL.trim()) ? env.OWNER_EMAIL.trim() : 'suyambu54321@gmail.com';
-        const adminUrl = `${siteUrl}/admin`;
-        const emailHtml = `
+        const patientEmail = chat.patient?.email;
+        const doctorHtml = `
           <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
             <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
               <h2 style="margin: 0; font-size: 20px;">Patient Message Received</h2>
-              <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Consultation #${chat.ticketId} • ${chat.patient?.name}</p>
+              <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Consultation #${chat.ticketId} • ${safePatientName}</p>
             </div>
             <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
               <p style="font-size: 15px; margin-top: 0;">Dear Dr. Ilango,</p>
-              <p>Patient <strong>${chat.patient?.name}</strong> has sent a new message in consultation <strong>#${chat.ticketId}</strong>:</p>
+              <p>Patient <strong>${safePatientName}</strong> has sent a new message in consultation <strong>#${chat.ticketId}</strong>:</p>
               <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0; font-size: 14px;">
-                ${text.trim().replace(/\n/g, '<br/>')}
+                ${safeMsgHtml}
               </div>
               <div style="text-align: center; margin: 20px 0;">
                 <a href="${adminUrl}" style="background: #006f6f; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
@@ -575,9 +606,36 @@ router.post('/:ticketId/message', async (req, res) => {
             </div>
           </div>
         `;
-        await sendEmail(doctorRecipient, `New Patient Message (#${chat.ticketId}) - ${chat.patient?.name}`, emailHtml);
+        const patientHtml = `
+          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
+              <h2 style="margin: 0; font-size: 18px;">Message Delivered to Dr. Ilango</h2>
+              <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Consultation #${chat.ticketId}</p>
+            </div>
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+              <p style="font-size: 15px; margin-top: 0;">Dear ${safePatientName},</p>
+              <p>Your message has been delivered to <strong>Dr. Ilango S. Prakasam</strong>. We will email you as soon as Dr. Ilango replies.</p>
+              <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0; font-size: 14px;">
+                ${safeMsgHtml}
+              </div>
+              <div style="text-align: center; margin: 20px 0;">
+                <a href="${chatUrl}" style="background: #006f6f; color: white; padding: 11px 22px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                  View Consultation Chat
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+        await sendDualNotification({
+          patientEmail,
+          patientSubject: `Message Sent to Dr. Ilango (#${chat.ticketId}) - NephroConsult`,
+          patientHtml,
+          doctorSubject: `New Patient Message (#${chat.ticketId}) - ${chat.patient?.name || 'Patient'}`,
+          doctorHtml,
+          category: 'patient_chat_reply',
+        });
       } catch (err) {
-        console.warn('⚠️ Failed to send patient reply notification to doctor:', err?.message);
+        console.warn('⚠️ Failed to send patient reply notifications:', err?.message);
       }
 
       try {
@@ -660,78 +718,104 @@ router.post('/:ticketId/close', async (req, res) => {
     chat.lastMessageAt = new Date();
     await chat.save();
 
-    // Send Completion & Prescription Email to Patient
+    // Send Completion & Prescription Email to BOTH Patient and Doctor
     try {
       const patientEmail = chat.patient?.email;
-      if (patientEmail) {
-        const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
-        const chatUrl = `${siteUrl}/doctor-chat?ticketId=${chat.ticketId}`;
-        const medicinesListHtml = (chat.prescription?.medicines || []).map((m) => {
-          const parts = [m.name];
-          if (m.dosage) parts.push(m.dosage);
-          if (m.frequency) parts.push(m.frequency);
-          const text = parts.join(' — ');
-          return m.link ? `<li><a href="${m.link}">${text}</a></li>` : `<li>${text}</li>`;
-        }).join('');
+      const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
+      const chatUrl = `${siteUrl}/doctor-chat?ticketId=${chat.ticketId}`;
+      const adminUrl = `${siteUrl}/admin`;
+      const medicinesListHtml = (chat.prescription?.medicines || []).map((m) => {
+        const parts = [escapeHtml(m.name)];
+        if (m.dosage) parts.push(escapeHtml(m.dosage));
+        if (m.frequency) parts.push(escapeHtml(m.frequency));
+        const itemText = parts.join(' — ');
+        return m.link ? `<li><a href="${escapeHtml(m.link)}">${itemText}</a></li>` : `<li>${itemText}</li>`;
+      }).join('');
 
-        const emailHtml = `
-          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="background: #006f6f; color: white; padding: 18px 20px; border-radius: 8px 8px 0 0; text-align: center;">
-              <h2 style="margin: 0; font-size: 20px;">Consultation Completed — Dr. Ilango S. Prakasam</h2>
-              <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Ticket: <strong>${chat.ticketId}</strong></p>
+      const patientHtml = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: #006f6f; color: white; padding: 18px 20px; border-radius: 8px 8px 0 0; text-align: center;">
+            <h2 style="margin: 0; font-size: 20px;">Consultation Completed — Dr. Ilango S. Prakasam</h2>
+            <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Ticket: <strong>${chat.ticketId}</strong></p>
+          </div>
+          <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+            <p style="font-size: 15px; margin-top: 0;">Dear ${escapeHtml(chat.patient?.name || 'Patient')},</p>
+            <p>Your doctor consultation with <strong>Dr. Ilango S. Prakasam</strong> has been completed.</p>
+            
+            <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0;">
+              <h4 style="margin: 0 0 6px; color: #006f6f;">Doctor's Note:</h4>
+              <p style="margin: 0; font-size: 14px; color: #1f2937;">${escapeHtml(closingMessage).replace(/\n/g, '<br/>')}</p>
             </div>
-            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
-              <p style="font-size: 15px; margin-top: 0;">Dear ${chat.patient?.name || 'Patient'},</p>
-              <p>Your doctor consultation with <strong>Dr. Ilango S. Prakasam</strong> has been completed.</p>
-              
+
+            ${chat.prescription?.diagnosis ? `
               <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0;">
-                <h4 style="margin: 0 0 6px; color: #006f6f;">Doctor's Note:</h4>
-                <p style="margin: 0; font-size: 14px; color: #1f2937;">${closingMessage.replace(/\n/g, '<br/>')}</p>
+                <h4 style="margin: 0 0 6px; color: #006f6f;">Clinical Impression / Diagnosis:</h4>
+                <p style="margin: 0; font-size: 14px;">${escapeHtml(chat.prescription.diagnosis)}</p>
               </div>
+            ` : ''}
 
-              ${chat.prescription?.diagnosis ? `
-                <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0;">
-                  <h4 style="margin: 0 0 6px; color: #006f6f;">Clinical Impression / Diagnosis:</h4>
-                  <p style="margin: 0; font-size: 14px;">${chat.prescription.diagnosis}</p>
-                </div>
-              ` : ''}
-
-              ${chat.prescription?.instructions ? `
-                <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0;">
-                  <h4 style="margin: 0 0 6px; color: #006f6f;">Doctor's Advice & Clinical Instructions:</h4>
-                  <p style="margin: 0; font-size: 14px;">${chat.prescription.instructions.replace(/\n/g, '<br/>')}</p>
-                </div>
-              ` : ''}
-
-              ${medicinesListHtml ? `
-                <div style="background: white; border: 1px solid #e5e7eb; padding: 14px; border-radius: 6px; margin: 16px 0;">
-                  <h4 style="margin: 0 0 8px; color: #006f6f;">Prescribed Medicines:</h4>
-                  <ul style="margin: 0; padding-left: 20px; font-size: 14px;">${medicinesListHtml}</ul>
-                </div>
-              ` : ''}
-
-              ${chat.prescription?.nextReview ? `
-                <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 12px 14px; border-radius: 6px; margin: 16px 0; font-size: 14px; color: #065f46;">
-                  <strong>Recommended Next Review:</strong> ${chat.prescription.nextReview}
-                </div>
-              ` : ''}
-
-              <div style="text-align: center; margin: 26px 0;">
-                <a href="${chatUrl}" style="background: #006f6f; color: white; padding: 12px 26px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 15px; display: inline-block;">
-                  View Full Consultation & Prescriptions
-                </a>
+            ${chat.prescription?.instructions ? `
+              <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0;">
+                <h4 style="margin: 0 0 6px; color: #006f6f;">Doctor's Advice & Clinical Instructions:</h4>
+                <p style="margin: 0; font-size: 14px;">${escapeHtml(chat.prescription.instructions).replace(/\n/g, '<br/>')}</p>
               </div>
-              <p style="font-size: 13px; color: #4b5563; text-align: center;">
-                Need further assistance in the future? You can easily start a new consultation anytime.
-              </p>
+            ` : ''}
+
+            ${medicinesListHtml ? `
+              <div style="background: white; border: 1px solid #e5e7eb; padding: 14px; border-radius: 6px; margin: 16px 0;">
+                <h4 style="margin: 0 0 8px; color: #006f6f;">Prescribed Medicines:</h4>
+                <ul style="margin: 0; padding-left: 20px; font-size: 14px;">${medicinesListHtml}</ul>
+              </div>
+            ` : ''}
+
+            ${chat.prescription?.nextReview ? `
+              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 12px 14px; border-radius: 6px; margin: 16px 0; font-size: 14px; color: #065f46;">
+                <strong>Recommended Next Review:</strong> ${escapeHtml(chat.prescription.nextReview)}
+              </div>
+            ` : ''}
+
+            <div style="text-align: center; margin: 26px 0;">
+              <a href="${chatUrl}" style="background: #006f6f; color: white; padding: 12px 26px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 15px; display: inline-block;">
+                View Full Consultation & Prescriptions
+              </a>
+            </div>
+            <p style="font-size: 13px; color: #4b5563; text-align: center;">
+              Need further assistance in the future? You can easily start a new consultation anytime.
+            </p>
+          </div>
+        </div>
+      `;
+
+      const doctorHtml = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
+            <h2 style="margin: 0; font-size: 18px;">Consultation Concluded</h2>
+            <p style="margin: 4px 0 0; opacity: 0.9; font-size: 13px;">Ticket #${chat.ticketId} • Patient: ${escapeHtml(chat.patient?.name || 'Patient')}</p>
+          </div>
+          <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+            <p style="margin-top: 0;">Consultation <strong>#${chat.ticketId}</strong> with ${escapeHtml(chat.patient?.name || 'Patient')} (${escapeHtml(patientEmail || 'no email')}) has been marked completed and archived.</p>
+            <div style="background: white; border-left: 4px solid #006f6f; padding: 14px; border-radius: 4px; margin: 16px 0; font-size: 14px;">
+              <strong>Closing Note Sent:</strong><br/>${escapeHtml(closingMessage).replace(/\n/g, '<br/>')}
+            </div>
+            <div style="text-align: center; margin: 20px 0;">
+              <a href="${adminUrl}" style="background: #006f6f; color: white; padding: 11px 22px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                View in Admin Panel
+              </a>
             </div>
           </div>
-        `;
+        </div>
+      `;
 
-        await sendEmail(patientEmail, `Consultation Completed & Prescription (#${chat.ticketId}) - Dr. Ilango`, emailHtml);
-      }
+      await sendDualNotification({
+        patientEmail,
+        patientSubject: `Consultation Completed & Prescription (#${chat.ticketId}) - Dr. Ilango`,
+        patientHtml,
+        doctorSubject: `Consultation Closed (#${chat.ticketId}) - ${chat.patient?.name || 'Patient'}`,
+        doctorHtml,
+        category: 'doctor_chat_closed',
+      });
     } catch (err) {
-      console.warn('⚠️ Failed to send consultation closure email:', err?.message);
+      console.warn('⚠️ Failed to send consultation closure notifications:', err?.message);
     }
 
     return res.json({ success: true, message: 'Consultation closed successfully', chat });

@@ -4,7 +4,7 @@ import { requireAuth } from '../middlewares/auth.js';
 import Prescription from '../models/Prescription.js';
 import Appointment from '../models/Appointment.js';
 import User from '../models/User.js';
-import { sendPrescriptionEmail } from '../utils/email.js';
+import { sendPrescriptionEmail, sendDualNotification, escapeHtml } from '../utils/email.js';
 import { getPrescriptionEmailTemplate } from '../utils/emailTemplates.js';
 
 const router = express.Router();
@@ -141,8 +141,8 @@ router.post('/', requireAuth(['doctor', 'admin']), async (req, res) => {
       });
     }
     
-    // Send email to patient if requested
-    if (data.sendEmail && patient.email) {
+    // Send email to BOTH patient and doctor
+    if (data.sendEmail !== false) {
       const prescriptionTemplate = getPrescriptionEmailTemplate(
         data.patientName,
         'Dr. Ilango S. Prakasam',
@@ -153,12 +153,23 @@ router.post('/', requireAuth(['doctor', 'admin']), async (req, res) => {
         },
         new Date(data.date).toLocaleDateString()
       );
-      
-      await sendPrescriptionEmail(
-        patient.email,
-        prescriptionTemplate.subject,
-        prescriptionTemplate.html
-      );
+
+      const doctorHtml = `
+        <p>Dear Dr. Ilango,</p>
+        <p>A prescription for <strong>${escapeHtml(data.patientName)}</strong> (${escapeHtml(patient.email)}) has been saved and emailed.</p>
+        ${data.diagnosis ? `<p><b>Diagnosis:</b> ${escapeHtml(data.diagnosis)}</p>` : ''}
+        ${data.followUpInstructions ? `<p><b>Instructions:</b> ${escapeHtml(data.followUpInstructions)}</p>` : ''}
+        <p>— NephroConsult</p>
+      `;
+
+      await sendDualNotification({
+        patientEmail: patient.email,
+        patientSubject: prescriptionTemplate.subject,
+        patientHtml: prescriptionTemplate.html,
+        doctorSubject: `Prescription Sent to ${data.patientName} - NephroConsult`,
+        doctorHtml,
+        category: 'prescription',
+      });
     }
     
     res.json({ 
@@ -193,6 +204,31 @@ router.put('/:id', requireAuth(['doctor', 'admin']), async (req, res) => {
     
     Object.assign(prescription, parsed.data);
     await prescription.save();
+
+    try {
+      const patientDoc = await User.findById(prescription.patientId).lean();
+      const patientHtml = `
+        <p>Dear ${escapeHtml(prescription.patientName || patientDoc?.name || 'Patient')},</p>
+        <p>Your prescription has been updated by Dr. Ilango S. Prakasam.</p>
+        ${prescription.diagnosis ? `<p><b>Diagnosis:</b> ${escapeHtml(prescription.diagnosis)}</p>` : ''}
+        ${prescription.followUpInstructions ? `<p><b>Instructions:</b> ${escapeHtml(prescription.followUpInstructions)}</p>` : ''}
+        <p>Please check your profile to view the updated details.</p>
+        <p>— NephroConsult</p>
+      `;
+      const doctorHtml = `
+        <p>Dear Dr. Ilango,</p>
+        <p>The prescription for <strong>${escapeHtml(prescription.patientName || 'Patient')}</strong> was updated and the patient has been notified.</p>
+        <p>— NephroConsult</p>
+      `;
+      await sendDualNotification({
+        patientEmail: prescription.patientEmail || patientDoc?.email,
+        patientSubject: 'Your prescription has been updated - NephroConsult',
+        patientHtml,
+        doctorSubject: `Prescription Updated: ${prescription.patientName || 'Patient'} - NephroConsult`,
+        doctorHtml,
+        category: 'prescription',
+      });
+    } catch {}
     
     res.json({ prescription });
   } catch (error) {

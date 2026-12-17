@@ -1,6 +1,6 @@
 import express from 'express';
 import { z } from 'zod';
-import { sendOTPEmail, sendEmail } from '../utils/email.js';
+import { sendOTPEmail, sendEmail, getDoctorRecipients } from '../utils/email.js';
 import { telegramService } from '../services/telegramService.js';
 import { env } from '../config.js';
 import User from '../models/User.js';
@@ -291,11 +291,12 @@ router.post('/', async (req, res) => {
         </div>
       `;
 
-      await sendEmail(
-        env.ADMIN_EMAIL || 'admin@nephroconsultation.com',
-        adminSubject,
-        adminHtml,
-        { category: 'refund_request' }
+      const recipients = Array.from(new Set([
+        ...(env.ADMIN_EMAIL ? [env.ADMIN_EMAIL] : ['admin@nephroconsultation.com']),
+        ...getDoctorRecipients()
+      ]));
+      await Promise.allSettled(
+        recipients.map((addr) => sendEmail(addr, adminSubject, adminHtml, { category: 'refund_request' }))
       );
 
       console.log('✅ Refund request email sent to admin');

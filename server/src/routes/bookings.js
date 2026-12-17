@@ -5,7 +5,7 @@ import Appointment from '../models/Appointment.js';
 import User from '../models/User.js';
 import { getDisplayedPrice, mapConsultationTypeId } from '../utils/pricing.js';
 import { env } from '../config.js';
-import { sendBookingEmail, sendPrescriptionEmail } from '../utils/email.js';
+import { sendBookingEmail, sendPrescriptionEmail, sendDualNotification, escapeHtml } from '../utils/email.js';
 import { generateMeetLink } from '../utils/meet.js';
 import { scheduleAppointmentReminder } from '../jobs.js';
 import { getConsultationReminderTemplate } from '../utils/emailTemplates.js';
@@ -495,34 +495,44 @@ router.post('/appointments/:id/prescription', requireRole('doctor', 'admin'), as
     
     console.log(`✅ Prescription added to appointment ${id}`);
 
-    // Best-effort: Email prescription to patient
+    // Best-effort: Email prescription to BOTH patient and doctor
     try {
       const meds = (prescription?.medicines || []).map((m) => {
-        const parts = [m.name].filter(Boolean);
-        if (m.dosage) parts.push(m.dosage);
-        if (m.frequency) parts.push(m.frequency);
+        const parts = [escapeHtml(m.name)].filter(Boolean);
+        if (m.dosage) parts.push(escapeHtml(m.dosage));
+        if (m.frequency) parts.push(escapeHtml(m.frequency));
         const text = parts.join(' — ');
-        return m.link ? `<li><a href="${m.link}">${text}</a></li>` : `<li>${text}</li>`;
+        return m.link ? `<li><a href="${escapeHtml(m.link)}">${text}</a></li>` : `<li>${text}</li>`;
       }).join('');
 
-      const html = `
-        <p>Dear ${appointment.patient?.name || 'Patient'},</p>
-        <p>Your digital prescription from the recent consultation is attached below and also available on your profile.</p>
-        ${prescription?.notes ? `<p><b>Notes:</b> ${prescription.notes}</p>` : ''}
+      const patientHtml = `
+        <p>Dear ${escapeHtml(appointment.patient?.name || 'Patient')},</p>
+        <p>Your digital prescription from the recent video consultation is attached below and also available on your profile.</p>
+        ${prescription?.notes ? `<p><b>Notes:</b> ${escapeHtml(prescription.notes)}</p>` : ''}
         ${meds ? `<p><b>Medicines:</b></p><ul>${meds}</ul>` : ''}
-        ${appointment.date && appointment.timeSlot ? `<p><b>Consultation:</b> ${appointment.date} at ${appointment.timeSlot}</p>` : ''}
+        ${appointment.date && appointment.timeSlot ? `<p><b>Consultation:</b> ${escapeHtml(appointment.date)} at ${escapeHtml(appointment.timeSlot)}</p>` : ''}
         <p>— NephroConsult</p>
       `;
 
-      if (appointment.patient?.email) {
-        await sendPrescriptionEmail(
-          appointment.patient.email,
-          'Your prescription is available - NephroConsult',
-          html
-        );
-      }
+      const doctorHtml = `
+        <p>Dear Dr. Ilango,</p>
+        <p>A prescription has been saved and emailed to <strong>${escapeHtml(appointment.patient?.name || 'Patient')}</strong> (${escapeHtml(appointment.patient?.email || 'no email')}).</p>
+        ${prescription?.notes ? `<p><b>Notes:</b> ${escapeHtml(prescription.notes)}</p>` : ''}
+        ${meds ? `<p><b>Medicines:</b></p><ul>${meds}</ul>` : ''}
+        ${appointment.date && appointment.timeSlot ? `<p><b>Consultation:</b> ${escapeHtml(appointment.date)} at ${escapeHtml(appointment.timeSlot)}</p>` : ''}
+        <p>— NephroConsult</p>
+      `;
+
+      await sendDualNotification({
+        patientEmail: appointment.patient?.email,
+        patientSubject: 'Your prescription is available - NephroConsult',
+        patientHtml,
+        doctorSubject: `Prescription Sent to ${appointment.patient?.name || 'Patient'} - NephroConsult`,
+        doctorHtml,
+        category: 'prescription',
+      });
     } catch (emailErr) {
-      console.warn('⚠️ Failed to send prescription email (non-blocking):', emailErr.message);
+      console.warn('⚠️ Failed to send prescription notifications (non-blocking):', emailErr.message);
     }
 
     return res.json({ message: 'Prescription added successfully', appointment });
@@ -549,6 +559,57 @@ router.patch('/appointments/:id/status', requireRole('doctor', 'admin'), async (
     
     appointment.status = status;
     await appointment.save();
+
+    // Notify BOTH patient and doctor on every video consultation status change
+    try {
+      const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
+      const patientName = escapeHtml(appointment.patient?.name || 'Patient');
+      const patientEmail = appointment.patient?.email;
+      const siteUrl = env.FRONTEND_URL || 'https://nephroconsultation.com';
+
+      const patientHtml = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
+            <h2 style="margin: 0; font-size: 20px;">Video Consultation ${statusLabel}</h2>
+          </div>
+          <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+            <p style="margin-top: 0;">Dear ${patientName},</p>
+            <p>Your video consultation status has been updated to <strong>${statusLabel}</strong>.</p>
+            <p><strong>Date:</strong> ${escapeHtml(appointment.date || 'N/A')}<br/>
+            <strong>Time:</strong> ${escapeHtml(appointment.timeSlot || 'N/A')}<br/>
+            <strong>Type:</strong> ${escapeHtml(appointment.type || 'Consultation')}</p>
+            ${appointment.meetLink && status === 'confirmed' ? `<p><a href="${escapeHtml(appointment.meetLink)}" style="background:#006f6f;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;">Join Video Consultation</a></p>` : ''}
+            <p><a href="${siteUrl}/profile">View Your Profile & Prescriptions</a></p>
+          </div>
+        </div>
+      `;
+
+      const doctorHtml = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: #006f6f; color: white; padding: 16px 20px; border-radius: 8px 8px 0 0;">
+            <h2 style="margin: 0; font-size: 18px;">Video Consultation Marked: ${statusLabel}</h2>
+          </div>
+          <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-top: none; padding: 20px; border-radius: 0 0 8px 8px;">
+            <p style="margin-top: 0;">Appointment status updated to <strong>${statusLabel}</strong> and patient has been notified.</p>
+            <p><strong>Patient:</strong> ${patientName} (${escapeHtml(patientEmail || 'no email')})<br/>
+            <strong>Date:</strong> ${escapeHtml(appointment.date || 'N/A')}<br/>
+            <strong>Time:</strong> ${escapeHtml(appointment.timeSlot || 'N/A')}</p>
+            <p><a href="${siteUrl}/admin">Open Admin Dashboard</a></p>
+          </div>
+        </div>
+      `;
+
+      await sendDualNotification({
+        patientEmail,
+        patientSubject: `Video Consultation ${statusLabel} - NephroConsult`,
+        patientHtml,
+        doctorSubject: `Video Consultation ${statusLabel}: ${appointment.patient?.name || 'Patient'} - NephroConsult`,
+        doctorHtml,
+        category: 'booking_status',
+      });
+    } catch (emailErr) {
+      console.warn('⚠️ Failed to send appointment status notifications:', emailErr?.message);
+    }
     
     console.log(`✅ Appointment ${id} status updated to ${status}`);
     return res.json({ message: 'Status updated successfully', appointment });
@@ -879,28 +940,26 @@ router.post('/appointments', requireAuth, async (req, res) => {
         </html>
       `;
       
-      await sendBookingEmail(
-        userDoc?.email,
-        'Booking Confirmed - NephroConsult',
-        confirmationHtml
-      );
+      const doctorHtml = `
+        <p>Dear Doctor,</p>
+        <p>A new consultation (1st Free Initial Consultation) has been booked.</p>
+        <p><strong>Patient:</strong> ${escapeHtml(userDoc?.name || 'Unknown')} (${escapeHtml(userDoc?.email || 'no-email')})<br/>
+        <strong>Phone:</strong> ${escapeHtml(extractedPhone || userDoc?.phone || 'N/A')}<br/>
+        <strong>Date:</strong> ${escapeHtml(date)}<br/>
+        <strong>Time:</strong> ${escapeHtml(timeSlot)}<br/>
+        <strong>Type:</strong> ${escapeHtml(typeName)}<br/>
+        <strong>Amount:</strong> FREE (${appointment.price.symbol}0 ${appointment.price.currency} - 1st Initial Consultation)</p>
+        <p><a href="${appointment.meetLink}">Meet Link</a></p>
+      `;
 
-      // Also notify doctor about the new booking (best-effort)
-      try {
-        const doctorRecipient = (env.OWNER_EMAIL && env.OWNER_EMAIL.trim()) ? env.OWNER_EMAIL.trim() : 'suyambu54321@gmail.com';
-        const doctorHtml = `
-          <p>Dear Doctor,</p>
-          <p>A new consultation (1st Free Initial Consultation) has been booked.</p>
-          <p><strong>Patient:</strong> ${userDoc?.name || 'Unknown'} (${userDoc?.email || 'no-email'})<br/>
-          <strong>Phone:</strong> ${extractedPhone || userDoc?.phone || 'N/A'}<br/>
-          <strong>Date:</strong> ${date}<br/>
-          <strong>Time:</strong> ${timeSlot}<br/>
-          <strong>Type:</strong> ${typeName}<br/>
-          <strong>Amount:</strong> FREE (${appointment.price.symbol}0 ${appointment.price.currency} - 1st Initial Consultation)</p>
-          <p><a href="${appointment.meetLink}">Meet Link</a></p>
-        `;
-        await sendBookingEmail(doctorRecipient, 'New Consultation Booked - NephroConsult', doctorHtml);
-      } catch {}
+      await sendDualNotification({
+        patientEmail: userDoc?.email,
+        patientSubject: 'Booking Confirmed - NephroConsult',
+        patientHtml: confirmationHtml,
+        doctorSubject: 'New Consultation Booked - NephroConsult',
+        doctorHtml,
+        category: 'booking',
+      });
     } catch (e) {
       // ignore
     }
