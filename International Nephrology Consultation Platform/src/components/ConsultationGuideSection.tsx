@@ -43,8 +43,8 @@ const GUIDE_CHAPTERS: Chapter[] = [
     stepNumber: '02',
     title: 'Book Video Slot & Join Google Meet',
     subtitle: 'Pick your date & timezone slot, then tap Join Meet from email or Profile.',
-    timestamp: 15.32,
-    timeLabel: '0:15',
+    timestamp: 19.23,
+    timeLabel: '0:19',
     icon: Video,
     highlights: [
       'Timezone-aware calendar scheduling',
@@ -56,8 +56,8 @@ const GUIDE_CHAPTERS: Chapter[] = [
     stepNumber: '03',
     title: 'Upload Lab Reports & Doctor Chat',
     subtitle: 'Share blood/urine PDFs, receive Dr. Ilango review & message back anytime.',
-    timestamp: 33.81,
-    timeLabel: '0:34',
+    timestamp: 38.82,
+    timeLabel: '0:39',
     icon: FileText,
     highlights: [
       'Personal review by Dr. Ilango within 12–24 hrs',
@@ -69,8 +69,8 @@ const GUIDE_CHAPTERS: Chapter[] = [
     stepNumber: '04',
     title: 'View Digital Prescriptions & History',
     subtitle: 'Find medicines, doctor notes, and past reports saved inside My Profile.',
-    timestamp: 51.5,
-    timeLabel: '0:52',
+    timestamp: 57.95,
+    timeLabel: '0:58',
     icon: ClipboardCheck,
     highlights: [
       'Medicines, dosages & next review dates saved',
@@ -163,7 +163,7 @@ export function ConsultationGuideSection() {
                   </span>
                   <span className="text-[11px] font-semibold text-teal-300 flex items-center gap-1 shrink-0">
                     <Clock className="w-3 h-3" />
-                    1:05
+                    1:18
                   </span>
                 </div>
 
