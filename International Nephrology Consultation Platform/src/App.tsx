@@ -75,64 +75,6 @@ const getUserCountry = (): string => {
 
 // Shared LoginModal imported from ./components/LoginModal.tsx
 
-// Floating Elements Component
-function FloatingElements() {
-  return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {/* Floating geometric shapes */}
-      <motion.div
-        className="absolute top-20 left-10 w-32 h-32 rounded-full bg-gradient-to-br from-[#006f6f]/10 to-[#004f4f]/5"
-        animate={{
-          y: [0, -20, 0],
-          x: [0, 10, 0],
-          rotate: [0, 180, 360]
-        }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: "linear"
-        }}
-      />
-      <motion.div
-        className="absolute top-40 right-20 w-16 h-16 rounded-lg bg-gradient-to-br from-[#006f6f]/5 to-transparent"
-        animate={{
-          y: [0, 30, 0],
-          rotate: [0, -90, 0]
-        }}
-        transition={{
-          duration: 15,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-      />
-      <motion.div
-        className="absolute bottom-40 left-20 w-24 h-24 rounded-full bg-gradient-to-br from-[#006f6f]/8 to-[#004f4f]/3"
-        animate={{
-          y: [0, -40, 0],
-          x: [0, -15, 0]
-        }}
-        transition={{
-          duration: 18,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-      />
-      <motion.div
-        className="absolute top-60 right-10 w-20 h-20 rounded-full bg-gradient-to-br from-[#006f6f]/6 to-transparent"
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.3, 0.6, 0.3]
-        }}
-        transition={{
-          duration: 12,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-      />
-    </div>
-  );
-}
-
 // Enhanced Home Page Component
 function HomePage() {
   const { user } = useAuth();
@@ -143,7 +85,6 @@ function HomePage() {
   
   // Use user's country if logged in, otherwise detect from timezone
   const userCountry = user?.country || getUserCountry();
-  const pricing = regionalPricing[userCountry] || regionalPricing.default;
 
   const hasUsedFree = Boolean(
     (user?.hasUsedFreeConsultation && user?.hasUsedFreeChat) ||
@@ -185,331 +126,240 @@ function HomePage() {
     }
   }, [location.state]);
 
-  // --- Mobile slider state for AI Doctor cards ---
-  const [aiActiveSlide, setAiActiveSlide] = useState(0);
-  const aiCardCount = 4;
-  const [aiTouchStart, setAiTouchStart] = useState(0);
-  const [aiTouchEnd, setAiTouchEnd] = useState(0);
-
-  const handleAiTouchStart = (e: React.TouchEvent) => {
-    setAiTouchStart(e.targetTouches[0].clientX);
-    setAiTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleAiTouchMove = (e: React.TouchEvent) => {
-    setAiTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleAiTouchEnd = () => {
-    if (aiTouchStart - aiTouchEnd > 50) {
-      // swipe left -> next slide
-      setAiActiveSlide((prev) => (prev + 1) % aiCardCount);
-    } else if (aiTouchStart - aiTouchEnd < -50) {
-      // swipe right -> prev slide
-      setAiActiveSlide((prev) => (prev - 1 + aiCardCount) % aiCardCount);
-    }
-  };
-
-  // --- Mobile slider state for Nephrology Care cards ---
-  const [careActiveSlide, setCareActiveSlide] = useState(0);
-  const careCardCount = 3;
-  const [careTouchStart, setCareTouchStart] = useState(0);
-  const [careTouchEnd, setCareTouchEnd] = useState(0);
-
-  const handleCareTouchStart = (e: React.TouchEvent) => {
-    setCareTouchStart(e.targetTouches[0].clientX);
-    setCareTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleCareTouchMove = (e: React.TouchEvent) => {
-    setCareTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleCareTouchEnd = () => {
-    if (careTouchStart - careTouchEnd > 50) {
-      // swipe left -> next slide
-      setCareActiveSlide((prev) => (prev + 1) % careCardCount);
-    } else if (careTouchStart - careTouchEnd < -50) {
-      // swipe right -> prev slide
-      setCareActiveSlide((prev) => (prev - 1 + careCardCount) % careCardCount);
-    }
-  };
-
-  // Autoplay for AI Doctor features slider (only on mobile)
-  useEffect(() => {
-    if (window.innerWidth >= 640) return;
-    const interval = setInterval(() => {
-      setAiActiveSlide((prev) => (prev + 1) % aiCardCount);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [aiCardCount]);
-
-  // Autoplay for Nephrology Care features slider (only on mobile)
-  useEffect(() => {
-    if (window.innerWidth >= 640) return;
-    const interval = setInterval(() => {
-      setCareActiveSlide((prev) => (prev + 1) % careCardCount);
-    }, 4500);
-    return () => clearInterval(interval);
-  }, [careCardCount]);
-
-
   return (
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
-      className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-[#006f6f]/5 overflow-x-clip"
+      className="min-h-screen bg-white overflow-x-clip"
     >
       <Navigation 
         onLoginOpen={() => setIsLoginOpen(true)}
         onSignupOpen={() => setIsSignupOpen(true)}
       />
       
-      {/* Enhanced Hero Section */}
-      <section className="relative py-10 sm:py-16 md:py-20 lg:py-24 xl:py-28 overflow-hidden">
-        {/* Animated background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#006f6f]/8 via-[#006f6f]/3 to-[#004f4f]/8">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(0,111,111,0.1),transparent_50%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(0,111,111,0.08),transparent_50%)]" />
-        </div>
-        
-        <FloatingElements />
-        
-        {/* Grid pattern overlay - hidden on mobile for better performance */}
-        <div className="absolute inset-0 opacity-20 hidden sm:block">
-          <div className="h-full w-full" style={{
-            backgroundImage: `
-              linear-gradient(rgba(0,111,111,0.1) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(0,111,111,0.1) 1px, transparent 1px)
-            `,
-            backgroundSize: '40px 40px'
-          }} />
-        </div>
+      {/* Modern Split Clinical Hero Section */}
+      <section className="relative py-10 sm:py-16 lg:py-20 bg-gradient-to-b from-[#f4fbfa] via-white to-white border-b border-slate-100 overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-45"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 20% 20%, rgba(0,111,111,0.08), transparent 45%), radial-gradient(circle at 85% 30%, rgba(16,185,129,0.08), transparent 40%)'
+          }}
+        />
 
         <div className="container-medical relative z-10">
-          <motion.div 
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="text-center max-w-5xl mx-auto"
-          >
-            {/* Glowing badge */}
+          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left Value Proposition */}
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.05, duration: 0.3 }}
-              className="relative inline-block mb-5 sm:mb-6 md:mb-8"
-            >
-              <div className="absolute inset-0 bg-[#006f6f]/20 rounded-full blur-xl hidden md:block" />
-              <Badge className="relative mb-2 px-3 sm:px-4 md:px-6 py-1 sm:py-1.5 md:py-2 bg-gradient-to-r from-[#006f6f]/10 to-[#004f4f]/10 text-[#006f6f] border-[#006f6f]/30 backdrop-blur-sm text-[10px] sm:text-xs md:text-sm">
-                <motion.span
-                  animate={{ opacity: [0.7, 1, 0.7] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="mr-1.5 sm:mr-2"
-                >
-                  ✦
-                </motion.span>
-                <span className="hidden sm:inline">International Nephrology Care Excellence</span>
-                <span className="sm:hidden">Expert Kidney Care</span>
-              </Badge>
-            </motion.div>
-            
-            {/* Enhanced main heading */}
-            <motion.h1 
-              initial={{ y: 16, opacity: 0 }}
+              initial={{ y: 14, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.1, duration: 0.35 }}
-              className="text-[26px] leading-[1.2] sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-5 sm:mb-6 md:mb-8 px-3 sm:px-4"
+              transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="lg:col-span-7 text-center lg:text-left"
             >
-              <span className="bg-gradient-to-r from-gray-900 via-[#006f6f] to-gray-900 bg-clip-text text-transparent block">
-                Expert Kidney Care
-              </span>
-              <span className="text-gray-800 block mt-2 sm:mt-3">
-                with{' '}
-                <motion.span
-                  className="relative inline-block"
-                  whileHover={{ scale: 1.05 }}
-                >
-                  <span className="bg-gradient-to-r from-[#006f6f] to-[#004f4f] bg-clip-text text-transparent">
-                    Dr. ILANGO
-                  </span>
-                  <motion.div
-                    className="absolute -bottom-0.5 sm:-bottom-1 md:-bottom-2 left-0 right-0 h-[2px] sm:h-0.5 md:h-1 bg-gradient-to-r from-[#006f6f] to-[#004f4f] rounded-full"
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ delay: 0.3, duration: 0.4 }}
-                  />
-                </motion.span>
-              </span>
-              <span className="text-gray-600 block mt-1 sm:mt-2 text-[14px] sm:text-base md:text-lg lg:text-xl font-medium">
-                (Sr. Nephrologist)
-              </span>
-            </motion.h1>
-            
-            {/* Enhanced description */}
-            <motion.p 
-              initial={{ y: 12, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.15, duration: 0.35 }}
-              className="text-sm leading-relaxed sm:text-base md:text-lg lg:text-xl xl:text-2xl text-gray-600 mb-7 sm:mb-10 md:mb-12 max-w-4xl mx-auto px-3 sm:px-4"
-            >
-              Experience{' '}
-              <span className="font-semibold text-[#006f6f]">world-class nephrology consultations</span>{' '}
-              through secure, AI-powered video calls. <span className="hidden sm:inline">Available globally with{' '}
-              <span className="font-semibold text-[#006f6f]">region-specific pricing</span>{' '}
-              and 24/7 support.</span>
-            </motion.p>
-            
-            {/* Free 1st Consultation Offer Banner */}
-            {showFreeOffer && (
-              <motion.div
-                initial={{ scale: 0.96, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.18, duration: 0.3 }}
-                className="mb-5 sm:mb-6 px-2 sm:px-3"
-              >
-                <div
+              {showFreeOffer ? (
+                <button
+                  type="button"
                   onClick={() => handleBookConsultationClick()}
-                  style={{
-                    backgroundColor: '#f0fdf4',
-                    borderColor: '#86efac',
-                    color: '#166534'
-                  }}
-                  className="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-4 py-2 rounded-2xl sm:rounded-full border shadow-sm cursor-pointer hover:shadow-md transition-all text-xs sm:text-sm md:text-base font-semibold max-w-full text-center"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold mb-5 hover:bg-emerald-100/70 transition-colors cursor-pointer"
                 >
-                  <span>🎁</span>
-                  <span>Special Offer: Your 1st Video Consultation &amp; 1st Doctor Chat are 100% FREE — View Plans Without Login!</span>
-                </div>
-              </motion.div>
-            )}
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <span>1st Video Consultation &amp; 1st Doctor Chat FREE</span>
+                </button>
+              ) : (
+                <Badge className="mb-5 px-3.5 py-1 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/20 text-xs font-semibold">
+                  International Tele-Nephrology Clinic
+                </Badge>
+              )}
 
-            {/* Enhanced CTA buttons */}
-            <motion.div 
-              initial={{ y: 16, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.22, duration: 0.35 }}
-              className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center mb-10 sm:mb-14 md:mb-16 px-2 sm:px-4"
-            >
-              <motion.div
-                whileHover={{ scale: 1.03, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="relative group w-full sm:w-auto"
-              >
-                <div className="absolute -inset-1 bg-gradient-to-r from-[#006f6f] to-[#004f4f] rounded-xl blur opacity-30 group-hover:opacity-60 transition duration-300 hidden sm:block" />
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-[52px] font-extrabold text-slate-900 tracking-tight leading-[1.12] mb-5">
+                Specialized Kidney Care,{' '}
+                <span className="text-[#006f6f]">Online &amp; Direct</span>
+              </h1>
+
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0 mb-7">
+                Consult Senior Nephrologist{' '}
+                <strong className="text-slate-900 font-semibold">Dr. Ilango S. Prakasam</strong>{' '}
+                via 1-on-1 Google Meet video call or upload blood &amp; urine reports for clinical review and digital prescriptions worldwide.
+              </p>
+
+              {/* Focused CTA Cluster */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 mb-8">
                 <Button
                   size="lg"
-                  className="relative w-full sm:w-auto px-6 sm:px-8 py-4 sm:py-5 bg-gradient-to-r from-[#006f6f] to-[#004f4f] hover:from-[#005555] hover:to-[#003f3f] text-white border-0 rounded-xl shadow-xl text-sm sm:text-base min-h-[50px]"
                   onClick={() => handleBookConsultationClick()}
+                  className="h-12 px-7 bg-[#006f6f] hover:bg-[#005555] text-white font-semibold rounded-xl shadow-lg shadow-[#006f6f]/20 text-sm sm:text-base"
                 >
-                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
-                  <span className="font-semibold">
-                    {showFreeOffer ? 'See Plans & Book Free' : 'See Consultation Plans'}
-                  </span>
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2 flex-shrink-0" />
+                  <Calendar className="w-4 h-4 mr-2 shrink-0" />
+                  <span>{showFreeOffer ? 'See Plans & Book Free' : 'See Consultation Plans'}</span>
+                  <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
                 </Button>
-              </motion.div>
 
-              <motion.div
-                whileHover={{ scale: 1.03, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="relative group w-full sm:w-auto"
-              >
                 <Button
                   variant="outline"
                   size="lg"
-                  className="w-full sm:w-auto px-5 sm:px-7 py-4 sm:py-5 border-2 border-[#006f6f]/30 text-[#006f6f] hover:bg-[#006f6f] hover:text-white backdrop-blur-sm bg-white/85 rounded-xl shadow-md text-sm sm:text-base font-semibold transition-all duration-300 min-h-[50px]"
                   onClick={scrollToVideoGuide}
+                  className="h-12 px-6 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl text-sm sm:text-base"
                 >
-                  <PlayCircle className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
-                  <span>Watch 1-Min Flow Video</span>
+                  <PlayCircle className="w-4 h-4 mr-2 text-[#006f6f] shrink-0" />
+                  <span>Watch 1-Min Flow Guide</span>
                 </Button>
-              </motion.div>
-              
-              <motion.div
-                whileHover={{ scale: 1.03, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="relative group w-full sm:w-auto"
-              >
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto px-5 sm:px-7 py-4 sm:py-5 border-2 border-slate-200 text-slate-700 hover:border-[#006f6f]/40 hover:bg-white rounded-xl shadow-sm bg-white/85 text-sm sm:text-base font-semibold transition-all duration-300 min-h-[50px]"
-                  onClick={() => {
-                    if (!user) {
-                      try {
-                        sessionStorage.setItem('redirect_after_login', '/ai-doctor');
-                      } catch {}
-                      setIsLoginOpen(true);
-                      toast.info('Please sign in to consult with the AI Doctor');
-                    } else {
-                      navigate('/ai-doctor');
-                    }
-                  }}
-                >
-                  <Bot className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0 text-[#006f6f]" />
-                  <span>Consult AI Doctor</span>
-                </Button>
-              </motion.div>
+              </div>
+
+              {/* Clean Minimalist Trust Metrics */}
+              <div className="pt-6 border-t border-slate-200/80 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center lg:text-left max-w-xl mx-auto lg:mx-0">
+                <div>
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900">5,000+</div>
+                  <div className="text-xs text-slate-500">Patients Helped</div>
+                </div>
+                <div>
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900">15+ Yrs</div>
+                  <div className="text-xs text-slate-500">Renal Experience</div>
+                </div>
+                <div>
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900">4.9 / 5</div>
+                  <div className="text-xs text-slate-500">Patient Rating</div>
+                </div>
+                <div>
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-900">100%</div>
+                  <div className="text-xs text-slate-500">Private &amp; Secure</div>
+                </div>
+              </div>
             </motion.div>
 
-            {/* Enhanced trust indicators */}
-            <motion.div 
+            {/* Right Doctor Authority & Quick Plan Card */}
+            <motion.div
               initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.28, duration: 0.35 }}
-              className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 md:gap-6 lg:gap-8 max-w-3xl mx-auto"
+              transition={{ delay: 0.08, duration: 0.4, ease: 'easeOut' }}
+              className="lg:col-span-5"
             >
-              {[
-                { icon: Shield, text: "HIPAA Compliant", desc: "Bank-level security" },
-                { icon: Globe, text: "Global Access", desc: "Available worldwide" },
-                { icon: Star, text: "4.9/5 Rating", desc: "5000+ patients" }
-              ].map((item, index) => (
-                <motion.div
-                  key={item.text}
-                  initial={{ y: 12, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.3 + index * 0.05, duration: 0.3 }}
-                  whileHover={{ y: -4, scale: 1.03 }}
-                  className="flex flex-col items-center justify-center p-4 sm:p-5 md:p-6 rounded-xl bg-white/75 backdrop-blur-sm border border-[#006f6f]/10 shadow-md hover:shadow-xl transition-all duration-300"
-                >
-                  <motion.div
-                    className="w-9 h-9 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-xl flex items-center justify-center mb-2 md:mb-3 shadow-lg flex-shrink-0"
-                    whileHover={{ rotate: 5, scale: 1.1 }}
-                    transition={{ type: "spring", stiffness: 300 }}
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-900/5 p-5 sm:p-6">
+                {/* Doctor Identity Row */}
+                <div className="flex items-center gap-4 pb-5 border-b border-slate-100">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[#006f6f]/20 shrink-0 bg-slate-100">
+                    <img
+                      src={DoctorPhoto}
+                      alt="Dr. Ilango S. Prakasam"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 text-[#006f6f] text-[11px] font-bold border border-teal-200/70 mb-1">
+                      <Award className="w-3 h-3 shrink-0" />
+                      Senior Nephrologist
+                    </span>
+                    <h2 className="text-lg font-bold text-slate-900 truncate">
+                      Dr. Ilango S. Prakasam
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      MBBS, MD, DM Nephrology • Worldwide Telehealth
+                    </p>
+                  </div>
+                </div>
+
+                {/* Quick Option Selector Inside Hero */}
+                <div className="py-4 space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Quick Start (No Login to Browse Plans)
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => handleBookConsultationClick('initial')}
+                    className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-[#006f6f] hover:bg-teal-50/40 transition-all flex items-center justify-between gap-3 group cursor-pointer"
                   >
-                    <item.icon className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
-                  </motion.div>
-                  <span className="font-semibold text-gray-900 mb-0.5 sm:mb-1 text-[11px] sm:text-xs md:text-sm lg:text-base text-center">{item.text}</span>
-                  <span className="text-[10px] sm:text-xs md:text-sm text-gray-600 text-center leading-tight">{item.desc}</span>
-                </motion.div>
-              ))}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-[#006f6f]/10 text-[#006f6f] flex items-center justify-center shrink-0">
+                        <Video className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900">1-on-1 Video Call</div>
+                        <div className="text-xs text-slate-500">45-min Meet + Rx</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-extrabold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {showFreeOffer ? '1st FREE' : videoRegularLabel}
+                      </span>
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#006f6f] group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleBookConsultationClick('doctor_chat')}
+                    className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-[#006f6f] hover:bg-emerald-50/40 transition-all flex items-center justify-between gap-3 group cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900">Doctor Chat</div>
+                        <div className="text-xs text-slate-500">Report Review + Reply</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-extrabold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {showFreeOffer ? '1st FREE' : chatRegularLabel}
+                      </span>
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#006f6f] group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                  </button>
+                </div>
+
+                {/* Footer row inside card */}
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/about')}
+                    className="font-semibold text-[#006f6f] hover:underline cursor-pointer"
+                  >
+                    Meet Dr. Ilango →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!user) {
+                        try { sessionStorage.setItem('redirect_after_login', '/ai-doctor'); } catch {}
+                        setIsLoginOpen(true);
+                      } else {
+                        navigate('/ai-doctor');
+                      }
+                    }}
+                    className="font-medium text-slate-600 hover:text-[#006f6f] flex items-center gap-1 cursor-pointer"
+                  >
+                    <Bot className="w-3.5 h-3.5 text-[#006f6f]" />
+                    <span>Ask AI Assistant</span>
+                  </button>
+                </div>
+              </div>
             </motion.div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Direct Consultation Plan Comparison (No Login Wall to Browse) */}
-      <section className="py-12 sm:py-16 bg-white border-t border-slate-100">
+      <section className="py-14 sm:py-20 bg-white">
         <div className="container-medical">
           <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-8 sm:mb-10">
+            <div className="text-center mb-10">
               <Badge className="mb-3 px-3.5 py-1 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/20 text-xs font-semibold">
-                Simple &amp; Transparent Pricing
+                Transparent Plans &amp; Pricing
               </Badge>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-2.5">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight mb-2.5">
                 Choose How You Want to Consult <span className="text-[#006f6f]">Dr. Ilango</span>
               </h2>
               <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
-                Compare both options freely below. You are only asked to sign in after selecting a plan and moving forward.
+                Compare both consultation options freely below. Sign-in is requested only after you pick a plan and move forward.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
               {/* Plan 1: Live Video Call */}
               <div
                 onClick={() => handleBookConsultationClick('initial')}
-                className="group cursor-pointer rounded-2xl border-2 border-slate-200 hover:border-[#006f6f] bg-gradient-to-br from-white to-teal-50/40 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+                className="group cursor-pointer rounded-2xl border-2 border-slate-200 hover:border-[#006f6f] bg-gradient-to-br from-white to-teal-50/35 p-6 sm:p-7 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
@@ -534,15 +384,15 @@ function HomePage() {
                     </div>
                   </div>
                   <p className="text-sm text-slate-600 mb-4 leading-relaxed">
-                    Talk face-to-face with Dr. Ilango S. Prakasam for comprehensive kidney assessment, medication planning, and treatment guidance.
+                    Talk face-to-face with Dr. Ilango S. Prakasam for comprehensive kidney evaluation, medication planning, and treatment guidance.
                   </p>
                   <ul className="space-y-2 text-xs sm:text-sm text-slate-700 mb-6">
-                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#006f6f] shrink-0" />Instant email confirmation &amp; Google Meet link</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#006f6f] shrink-0" />Instant confirmation email &amp; Google Meet link</li>
                     <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#006f6f] shrink-0" />Optional lab PDFs reviewed during the call</li>
                     <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#006f6f] shrink-0" />Official digital prescription saved in Profile</li>
                   </ul>
                 </div>
-                <Button className="w-full h-11 bg-[#006f6f] hover:bg-[#005555] text-white font-semibold">
+                <Button className="w-full h-11 bg-[#006f6f] hover:bg-[#005555] text-white font-semibold rounded-xl">
                   {showFreeOffer ? 'Choose Video Consultation (1st Free)' : 'Select Video Consultation'}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
@@ -551,7 +401,7 @@ function HomePage() {
               {/* Plan 2: Upload Reports & Doctor Chat */}
               <div
                 onClick={() => handleBookConsultationClick('doctor_chat')}
-                className="group cursor-pointer rounded-2xl border-2 border-slate-200 hover:border-[#006f6f] bg-gradient-to-br from-white to-emerald-50/35 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+                className="group cursor-pointer rounded-2xl border-2 border-slate-200 hover:border-[#006f6f] bg-gradient-to-br from-white to-emerald-50/35 p-6 sm:p-7 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
@@ -576,22 +426,22 @@ function HomePage() {
                     </div>
                   </div>
                   <p className="text-sm text-slate-600 mb-4 leading-relaxed">
-                    No call scheduling needed. Upload blood, urine, or creatinine PDFs anytime and receive Dr. Ilango&apos;s detailed written review and follow-up chat.
+                    No call scheduling needed. Upload blood, urine, or creatinine PDFs anytime and receive Dr. Ilango&apos;s written opinion and direct chat.
                   </p>
                   <ul className="space-y-2 text-xs sm:text-sm text-slate-700 mb-6">
                     <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Upload multiple lab PDFs &amp; report photos</li>
-                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Direct two-way chat + email notification per reply</li>
-                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Digital prescription &amp; clinical summary in Profile</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Two-way Doctor Chat + email alert per reply</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Digital prescription &amp; summary in Profile</li>
                   </ul>
                 </div>
-                <Button className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                <Button className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl">
                   {showFreeOffer ? 'Upload Reports & Chat (1st Free)' : 'Start Report Review & Chat'}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>
             </div>
 
-            {/* Ultra-Simple 4-Step Flow Strip */}
+            {/* Clean 4-Step Flow Strip */}
             <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
               {[
                 { num: '1', label: 'Pick Plan First', desc: 'View pricing freely' },
@@ -617,694 +467,215 @@ function HomePage() {
       {/* Interactive Patient Walkthrough Video Section */}
       <ConsultationGuideSection />
 
-      {/* AI Assistant Section */}
-      <section className="py-10 sm:py-14 md:py-20 lg:py-24 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
-        {/* Animated background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#006f6f]/5 via-purple-500/5 to-[#006f6f]/5">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(0,111,111,0.1),transparent_70%)]" />
-        </div>
-
-        {/* Glowing Ambient Blobs */}
-        <div className="absolute top-1/4 left-[10%] w-72 h-72 sm:w-96 sm:h-96 bg-[#006f6f]/10 rounded-full blur-3xl -z-10 pointer-events-none" />
-        <div className="absolute bottom-1/4 right-[10%] w-72 h-72 sm:w-96 sm:h-96 bg-purple-500/10 rounded-full blur-3xl -z-10 pointer-events-none" />
-
-        <div className="container-medical relative z-10">
-          <motion.div
-            initial={{ y: 60, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              whileInView={{ scale: 1, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2, duration: 0.6 }}
-            >
-              <Badge className="mb-3 sm:mb-4 md:mb-6 px-3 md:px-4 py-1 sm:py-1.5 md:py-2 bg-gradient-to-r from-purple-500/10 to-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/20 text-[10px] sm:text-xs md:text-sm shadow-sm hover:shadow-md transition-shadow">
-                <Bot className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-1.5 inline animate-pulse" />
-                AI-Powered Healthcare
-              </Badge>
-            </motion.div>
-            <h2 className="text-xl leading-tight sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4 md:mb-6">
-              Meet Your AI Doctor Assistant
-            </h2>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
-              Get instant medical guidance, schedule appointments, and receive personalized health recommendations
-              with our advanced AI-powered healthcare assistant.
-            </p>
-          </motion.div>
-
-          {/* Mobile Slider + Desktop Grid for AI Features */}
-          {(() => {
-            const aiFeatures = [
-              {
-                icon: Bot,
-                title: "24/7 Availability",
-                description: "Get instant responses to your health queries anytime, anywhere.",
-                fromColor: "#7c3aed",
-                toColor: "#006f6f",
-                accentGrad: "from-purple-500 to-[#006f6f]",
-                hoverBorder: "group-hover:border-purple-500/30",
-                hoverShadow: "group-hover:shadow-purple-500/10"
-              },
-              {
-                icon: Video,
-                title: "Voice Conversations",
-                description: "Speak naturally with our AI using advanced voice recognition.",
-                fromColor: "#2563eb",
-                toColor: "#006f6f",
-                accentGrad: "from-blue-500 to-[#006f6f]",
-                hoverBorder: "group-hover:border-blue-500/30",
-                hoverShadow: "group-hover:shadow-blue-500/10"
-              },
-              {
-                icon: Clock,
-                title: "Instant Scheduling",
-                description: "Book appointments quickly with AI-powered scheduling assistance.",
-                fromColor: "#059669",
-                toColor: "#006f6f",
-                accentGrad: "from-emerald-500 to-[#006f6f]",
-                hoverBorder: "group-hover:border-emerald-500/30",
-                hoverShadow: "group-hover:shadow-emerald-500/10"
-              },
-              {
-                icon: Shield,
-                title: "Privacy First",
-                description: "Your health data is encrypted and never shared with third parties.",
-                fromColor: "#ea580c",
-                toColor: "#006f6f",
-                accentGrad: "from-orange-500 to-[#006f6f]",
-                hoverBorder: "group-hover:border-orange-500/30",
-                hoverShadow: "group-hover:shadow-orange-500/10"
-              }
-            ];
-
-            const renderCard = (feature: typeof aiFeatures[0], index: number, isMobile: boolean) => (
-              <motion.div
-                key={feature.title}
-                initial={{ y: 80, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: isMobile ? 0 : index * 0.15, duration: 0.8 }}
-                whileHover={isMobile ? undefined : { y: -10, scale: 1.02 }}
-                className={`group relative ${isMobile ? 'flex-shrink-0' : 'w-full'}`}
-                style={{ width: isMobile ? '82vw' : undefined }}
-              >
-                <div className={`relative h-full pt-8 pb-6 px-5 sm:px-6 rounded-xl sm:rounded-2xl bg-white border border-gray-200/80 shadow-md hover:shadow-xl ${feature.hoverBorder} transition-all duration-300 overflow-hidden`}>
-                  {/* Accent Top Gradient Line */}
-                  <div className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${feature.accentGrad}`} />
-
-                  {/* Icon with Glowing Halo */}
-                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 sm:mb-6 flex items-center justify-center">
-                    <div
-                      className="absolute inset-0 rounded-full opacity-10 group-hover:scale-125 transition-transform duration-500"
-                      style={{
-                        background: `radial-gradient(circle, ${feature.fromColor} 0%, transparent 70%)`
-                      }}
-                    />
-                    <motion.div
-                      className="relative w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-md"
-                      style={{
-                        background: `linear-gradient(135deg, ${feature.fromColor}, ${feature.toColor})`
-                      }}
-                      whileHover={{ scale: 1.1, rotate: 5, y: -5 }}
-                      transition={{ type: "spring", stiffness: 300 }}
-                    >
-                      <feature.icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-white" />
-                    </motion.div>
-                  </div>
-
-                  <div className="text-center">
-                    <h3 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 mb-2 sm:mb-3">
-                      {feature.title}
-                    </h3>
-                    <p className="text-[11px] sm:text-xs md:text-sm text-gray-600 leading-relaxed">
-                      {feature.description}
-                    </p>
-
-                    {/* Interactive Bottom Accent */}
-                    <div className="mt-4 flex items-center justify-center text-xs font-semibold text-[#006f6f] opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <span>Explore</span>
-                      <ArrowRight className="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            );
-
-            return (
-              <>
-                {/* Mobile: Horizontal swipeable slider */}
-                <div 
-                  className="ai-slider-mobile relative overflow-hidden -mx-4 min-[375px]:-mx-5 py-4"
-                  onTouchStart={handleAiTouchStart}
-                  onTouchMove={handleAiTouchMove}
-                  onTouchEnd={handleAiTouchEnd}
-                >
-                  <div
-                    className="flex gap-4 transition-transform duration-500 ease-out"
-                    style={{ 
-                      transform: `translateX(calc(9vw - ${aiActiveSlide} * (82vw + 16px)))` 
-                    }}
-                  >
-                    {aiFeatures.map((feature, index) => renderCard(feature, index, true))}
-                  </div>
-                  {/* Dot indicators */}
-                  <div className="flex justify-center gap-2 mt-6">
-                    {aiFeatures.map((_, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setAiActiveSlide(i)}
-                        className={`h-2 rounded-full transition-all duration-300 ${aiActiveSlide === i ? 'w-6 bg-[#006f6f]' : 'w-2 bg-gray-400'}`}
-                        aria-label={`Go to slide ${i + 1}`}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Desktop: Normal grid */}
-                <div className="ai-grid-desktop max-w-6xl mx-auto px-4" style={{ gap: '1.5rem' }}>
-                  {aiFeatures.map((feature, index) => renderCard(feature, index, false))}
-                </div>
-              </>
-            );
-          })()}
-
-          {/* AI Assistant CTA */}
-          <motion.div
-            initial={{ y: 40, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.8, duration: 0.8 }}
-            className="text-center mt-8 sm:mt-12 md:mt-16 px-4"
-          >
-            <Button
-              size="lg"
-              className="w-full max-w-md sm:w-auto inline-flex items-center justify-center px-6 sm:px-10 py-3.5 sm:py-4 bg-[#006f6f] hover:bg-[#005555] text-white border border-[#005555] rounded-xl shadow-xl hover:shadow-2xl text-sm sm:text-base md:text-lg font-bold transition-all duration-300 hover:scale-105"
-              onClick={() => {
-                if (!user) {
-                  try {
-                    sessionStorage.setItem('redirect_after_login', '/ai-doctor');
-                  } catch {}
-                  setIsLoginOpen(true);
-                  toast.info('🔐 Please sign in to consult with the AI Doctor');
-                } else {
-                  navigate('/ai-doctor');
-                }
-              }}
-            >
-              <Bot className="w-5 h-5 sm:w-6 sm:h-6 mr-2 flex-shrink-0 text-white" />
-              <span className="text-white">Start Talking to AI Doctor</span>
-              <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 ml-2 flex-shrink-0 text-white group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Enhanced Features Section */}
-      <section className="py-10 sm:py-14 md:py-20 lg:py-24 bg-gradient-to-b from-white to-gray-50 relative overflow-hidden">
-        {/* Subtle background pattern */}
-        <div className="absolute inset-0 opacity-5">
-          <div className="h-full w-full" style={{
-            backgroundImage: `radial-gradient(circle at 2px 2px, #006f6f 1px, transparent 0)`,
-            backgroundSize: '32px 32px'
-          }} />
-        </div>
-
-        <div className="container-medical relative z-10">
-          <motion.div 
-            initial={{ y: 60, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              whileInView={{ scale: 1, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2, duration: 0.6 }}
-            >
-              <Badge className="mb-3 sm:mb-4 md:mb-6 px-3 md:px-4 py-1 sm:py-1.5 md:py-2 bg-gradient-to-r from-[#006f6f]/10 to-[#004f4f]/10 text-[#006f6f] border-[#006f6f]/20 text-[10px] sm:text-xs md:text-sm">
-                Advanced Technology
-              </Badge>
-            </motion.div>
-            <h2 className="text-xl leading-tight sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-gray-900 mb-3 sm:mb-4 md:mb-6">
-              <span className="bg-gradient-to-r from-gray-900 via-[#006f6f] to-gray-900 bg-clip-text text-transparent">
-                Comprehensive Nephrology Care
-              </span>
-            </h2>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
-              From initial consultations to ongoing kidney health management, 
-              we provide complete care through our cutting-edge digital platform.
-            </p>
-          </motion.div>
-
-          {/* Desktop & Mobile: Grid layout for Care Features */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
-            {[
-              {
-                icon: Video,
-                title: "HD Video Consultations",
-                description: "Secure, high-quality video calls with encrypted communication for complete privacy and comfort.",
-                features: ["End-to-end encryption", "Screen sharing capability", "Recording for medical records"],
-                gradient: "from-blue-500/10 to-[#006f6f]/10"
-              },
-              {
-                icon: FileText,
-                title: "Digital Prescriptions",
-                description: "Receive digital prescriptions instantly with direct pharmacy integration and medication reminders.",
-                features: ["Instant prescription delivery", "Pharmacy integration", "Medication tracking"],
-                gradient: "from-green-500/10 to-[#006f6f]/10"
-              },
-              {
-                icon: Upload,
-                title: "Lab Report Analysis",
-                description: "Upload and share lab reports securely. Get expert analysis and recommendations for your kidney health.",
-                features: ["Secure file upload", "AI-assisted analysis", "Trend tracking"],
-                gradient: "from-purple-500/10 to-[#006f6f]/10"
-              }
-            ].map((feature, index) => (
-              <motion.div
-                key={feature.title}
-                initial={{ y: 80, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.2, duration: 0.8 }}
-                whileHover={{ y: -10, scale: 1.02 }}
-                className="group relative cursor-pointer"
-                onClick={() => handleBookConsultationClick()}
-              >
-                {/* Glass morphism card */}
-                <div className={`relative h-full flex flex-col p-5 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl bg-gradient-to-br ${feature.gradient} backdrop-blur-sm border border-slate-200/80 shadow-md hover:shadow-xl hover:border-[#006f6f]/40 transition-all duration-300`}>
-                  {/* Glow effect */}
-                  <div className="absolute inset-0 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#006f6f]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  
-                  {/* Floating icon */}
-                  <motion.div 
-                    className="relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-5 sm:mb-6 shadow-lg"
-                    whileHover={{ scale: 1.08, rotate: 4 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <feature.icon className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 text-white relative z-10" />
-                  </motion.div>
-
-                  <div className="text-center relative z-10 flex flex-col flex-1">
-                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-2.5 sm:mb-3">
-                      {feature.title}
-                    </h3>
-                    <p className="text-[13px] sm:text-sm md:text-base text-gray-600 mb-4 md:mb-5 leading-relaxed">
-                      {feature.description}
-                    </p>
-                    <ul className="text-xs sm:text-sm text-gray-600 space-y-2 text-left max-w-[240px] mx-auto mb-6">
-                      {feature.features.map((item, itemIndex) => (
-                        <li 
-                          key={itemIndex}
-                          className="flex items-center"
-                        >
-                          <CheckCircle2 className="w-4 h-4 text-[#006f6f] mr-2 flex-shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    
-                    {/* Always-accessible Book Now button aligned at card bottom */}
-                    <div className="mt-auto pt-3">
-                      <Button
-                        size="sm"
-                        className="bg-[#006f6f] hover:bg-[#005555] text-white px-5 py-2 text-xs sm:text-sm font-semibold shadow-xs"
-                      >
-                        <Calendar className="w-3.5 h-3.5 mr-1.5" />
-                        Book Now
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Kidney Health Education Section */}
-      <section className="py-10 sm:py-14 md:py-20 lg:py-24 bg-white relative overflow-hidden">
-        {/* Decorative elements - hidden on mobile */}
-        <div className="absolute inset-0 opacity-5 hidden sm:block">
-          <div className="h-full w-full" style={{
-            backgroundImage: `radial-gradient(circle at 2px 2px, #006f6f 1px, transparent 0)`,
-            backgroundSize: '40px 40px'
-          }} />
-        </div>
-
-        <div className="container-medical relative z-10">
-          <motion.div
-            initial={{ y: 60, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-8 sm:mb-10 md:mb-16"
-          >
-            <Badge className="mb-3 sm:mb-4 md:mb-6 px-3 md:px-4 py-1 sm:py-1.5 md:py-2 bg-gradient-to-r from-[#006f6f]/10 to-[#004f4f]/10 text-[#006f6f] border-[#006f6f]/20 text-[10px] sm:text-xs md:text-sm">
-              Patient Education
-            </Badge>
-            <h2 className="text-xl leading-tight sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-gray-900 mb-3 sm:mb-4 md:mb-6">
-              <span className="bg-gradient-to-r from-gray-900 via-[#006f6f] to-gray-900 bg-clip-text text-transparent">
-                Understanding Your Kidney Health
-              </span>
-            </h2>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
-              Learn about kidney function, common conditions, and how our advanced care can help you maintain optimal kidney health.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 md:gap-12 mb-8 sm:mb-12 md:mb-16">
-            {/* Kidney Anatomy & Function */}
-            <motion.div
-              initial={{ x: -50, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="relative group"
-            >
-              <div className="relative h-48 sm:h-56 md:h-64 lg:h-72 xl:h-80 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl mb-4 sm:mb-5 md:mb-6">
-                <div className="absolute inset-0 bg-gradient-to-br from-[#006f6f]/20 to-transparent z-10" />
-                <img
-                  src={KidneyAnatomyImage}
-                  alt="Kidney anatomy and structure"
-                  className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                />
-                <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 md:top-4 md:right-4 bg-white/90 backdrop-blur-sm px-2.5 py-1 sm:px-3 sm:py-1.5 md:px-4 md:py-2 rounded-lg shadow-lg z-20">
-                  <span className="text-[10px] sm:text-xs md:text-sm font-semibold text-[#006f6f]">Kidney Anatomy</span>
-                </div>
-              </div>
-              <div className="bg-gradient-to-br from-[#006f6f]/5 to-transparent p-4 sm:p-5 md:p-8 rounded-xl sm:rounded-2xl border border-[#006f6f]/10">
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-2.5 sm:mb-3 md:mb-4">How Your Kidneys Work</h3>
-                <p className="text-[13px] sm:text-sm md:text-base text-gray-600 mb-3.5 sm:mb-4 md:mb-6 leading-relaxed">
-                  Your kidneys are vital organs that filter waste and excess fluids from your blood, regulate blood pressure, and maintain electrolyte balance. Understanding their function is crucial for maintaining optimal health.
+      {/* AI Doctor Dark Architectural Showcase */}
+      <section className="py-14 sm:py-20 bg-gradient-to-br from-slate-900 via-slate-900 to-[#003f3f] text-white">
+        <div className="container-medical">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+              <div className="max-w-2xl">
+                <Badge className="mb-3 px-3.5 py-1 bg-teal-500/15 text-teal-300 border-teal-400/30 text-xs font-semibold">
+                  <Bot className="w-3.5 h-3.5 mr-1.5 inline" />
+                  24/7 AI Kidney Companion
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-2.5">
+                  Have Questions Right Now? Meet Your AI Assistant
+                </h2>
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                  Explore kidney health explanations, diet questions, and preparation checklists anytime before your consultation with Dr. Ilango.
                 </p>
-                <ul className="space-y-1.5 sm:space-y-2 md:space-y-3">
-                  {[
-                    "Filter 200 liters of blood daily",
-                    "Regulate fluid and electrolyte balance",
-                    "Control blood pressure",
-                    "Produce hormones for red blood cell production"
-                  ].map((item, index) => (
-                    <motion.li
-                      key={index}
-                      initial={{ x: -20, opacity: 0 }}
-                      whileInView={{ x: 0, opacity: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.1 * index }}
-                      className="flex items-start"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-[#006f6f] mr-2 md:mr-3 mt-0.5 flex-shrink-0" />
-                      <span className="text-[13px] sm:text-sm md:text-base text-gray-700">{item}</span>
-                    </motion.li>
-                  ))}
-                </ul>
               </div>
-            </motion.div>
-
-            {/* Common Kidney Conditions */}
-            <motion.div
-              initial={{ x: 50, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="relative group"
-            >
-              <div className="relative h-48 sm:h-56 md:h-64 lg:h-72 xl:h-80 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl mb-4 sm:mb-5 md:mb-6">
-                <div className="absolute inset-0 bg-gradient-to-br from-[#006f6f]/20 to-transparent z-10" />
-                <img
-                  src="https://images.unsplash.com/photo-1631217873430-6eabf5ee1b0e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtZWRpY2FsJTIwZG9jdG9yJTIwY29uc3VsdGF0aW9ufGVufDF8fHx8MTc1OTI5NDI2M3ww&ixlib=rb-4.1.0&q=80&w=1080"
-                  alt="Medical consultation for kidney health"
-                  className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                />
-                <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 md:top-4 md:right-4 bg-white/90 backdrop-blur-sm px-2.5 py-1 sm:px-3 sm:py-1.5 md:px-4 md:py-2 rounded-lg shadow-lg z-20">
-                  <span className="text-[10px] sm:text-xs md:text-sm font-semibold text-[#006f6f]">Expert Care</span>
-                </div>
-              </div>
-              <div className="bg-gradient-to-br from-blue-500/5 to-transparent p-4 sm:p-5 md:p-8 rounded-xl sm:rounded-2xl border border-[#006f6f]/10">
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-2.5 sm:mb-3 md:mb-4">Conditions We Treat</h3>
-                <p className="text-[13px] sm:text-sm md:text-base text-gray-600 mb-3.5 sm:mb-4 md:mb-6 leading-relaxed">
-                  Dr. Ilango specializes in comprehensive nephrology care, treating a wide range of kidney conditions with personalized treatment plans and cutting-edge medical expertise.
-                </p>
-                <ul className="space-y-1.5 sm:space-y-2 md:space-y-3">
-                  {[
-                    "Chronic Kidney Disease (CKD)",
-                    "Acute Kidney Injury",
-                    "Diabetic Nephropathy",
-                    "Hypertensive Kidney Disease",
-                    "Glomerulonephritis",
-                    "Kidney Stones & Prevention",
-                    "Renal transplantation management"
-                  ].map((item, index) => (
-                    <motion.li
-                      key={index}
-                      initial={{ x: -20, opacity: 0 }}
-                      whileInView={{ x: 0, opacity: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.1 * index }}
-                      className="flex items-start"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-[#006f6f] mr-2 md:mr-3 mt-0.5 flex-shrink-0" />
-                      <span className="text-[13px] sm:text-sm md:text-base text-gray-700">{item}</span>
-                    </motion.li>
-                  ))}
-                </ul>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Bottom Info Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
-            {[
-              {
-                image: "/images/prevention-wellness.jpg",
-                title: "Prevention & Wellness",
-                description: "Learn lifestyle modifications, dietary guidelines, and preventive measures to maintain healthy kidney function and prevent disease progression."
-              },
-              {
-                image: "/images/advanced-diagnostics.jpeg",
-                title: "Advanced Diagnostics",
-                description: "State-of-the-art lab analysis, imaging interpretation, and AI-assisted diagnostic tools for accurate kidney health assessment."
-              },
-              {
-                image: "https://images.unsplash.com/photo-1631217873430-6eabf5ee1b0e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtZWRpY2FsJTIwZG9jdG9yJTIwY29uc3VsdGF0aW9ufGVufDF8fHx8MTc1OTI5NDI2M3ww&ixlib=rb-4.1.0&q=80&w=1080",
-                title: "Personalized Treatment",
-                description: "Customized treatment plans tailored to your specific condition, medical history, and health goals with ongoing monitoring."
-              }
-            ].map((card, index) => (
-              <motion.div
-                key={card.title}
-                initial={{ y: 50, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.15, duration: 0.8 }}
-                whileHover={{ y: -10, scale: 1.02 }}
-                className="group relative"
-              >
-                <div className="relative h-44 sm:h-52 md:h-56 lg:h-64 rounded-xl sm:rounded-2xl overflow-hidden mb-3 md:mb-4 shadow-lg">
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent z-10" />
-                  <img
-                    src={card.image}
-                    alt={card.title}
-                    className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
-                    loading="lazy"
-                  />
-                  <div className="absolute bottom-3 sm:bottom-4 md:bottom-6 left-3 sm:left-4 md:left-6 right-3 sm:right-4 md:right-6 z-20">
-                    <h4 className="text-base sm:text-lg md:text-xl font-bold text-white mb-1 md:mb-2">{card.title}</h4>
-                  </div>
-                </div>
-                <p className="text-[13px] sm:text-sm md:text-base text-gray-600 leading-relaxed">{card.description}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Call to Action */}
-          <motion.div
-            initial={{ y: 40, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.5, duration: 0.8 }}
-            className="mt-8 sm:mt-12 md:mt-16 text-center"
-          >
-            <div className="bg-gradient-to-r from-[#006f6f]/10 via-[#006f6f]/5 to-[#004f4f]/10 rounded-xl sm:rounded-2xl p-5 sm:p-6 md:p-8 border border-[#006f6f]/20">
-              <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-2.5 sm:mb-3 md:mb-4">
-                Take Control of Your Kidney Health Today
-              </h3>
-              <p className="text-[13px] sm:text-sm md:text-base text-gray-600 mb-4 sm:mb-5 md:mb-6 max-w-2xl mx-auto leading-relaxed">
-                Schedule a consultation with Dr. Ilango to discuss your kidney health concerns and receive expert guidance on prevention, diagnosis, and treatment.
-              </p>
               <Button
                 size="lg"
-                className="w-full sm:w-auto bg-gradient-to-r from-[#006f6f] to-[#004f4f] hover:from-[#005555] hover:to-[#003f3f] text-white px-5 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 text-[13px] sm:text-sm md:text-base min-h-[48px]"
-                onClick={() => handleBookConsultationClick()}
+                onClick={() => {
+                  if (!user) {
+                    try { sessionStorage.setItem('redirect_after_login', '/ai-doctor'); } catch {}
+                    setIsLoginOpen(true);
+                    toast.info('Please sign in to consult with the AI Doctor');
+                  } else {
+                    navigate('/ai-doctor');
+                  }
+                }}
+                className="h-12 px-7 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-xl shrink-0"
               >
-                <Calendar className="w-4 h-4 md:w-5 md:h-5 mr-2 flex-shrink-0" />
-                {showFreeOffer ? 'Book Your 1st Appointment Free' : 'Book Your Consultation'}
-                <ArrowRight className="w-4 h-4 md:w-5 md:h-5 ml-2 flex-shrink-0" />
+                <Bot className="w-4 h-4 mr-2" />
+                Launch AI Doctor
+                <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
-          </motion.div>
-        </div>
-      </section>
 
-      {/* Enhanced Stats Section */}
-      <section className="py-10 sm:py-14 md:py-20 lg:py-24 relative overflow-hidden">
-        {/* Animated background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#006f6f]/8 via-[#006f6f]/5 to-[#004f4f]/8">
-          <motion.div
-            className="absolute inset-0 hidden sm:block"
-            animate={{
-              background: [
-                "radial-gradient(circle at 20% 50%, rgba(0,111,111,0.1) 0%, transparent 50%)",
-                "radial-gradient(circle at 80% 50%, rgba(0,111,111,0.1) 0%, transparent 50%)",
-                "radial-gradient(circle at 40% 50%, rgba(0,111,111,0.1) 0%, transparent 50%)"
-              ]
-            }}
-            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </div>
-
-        <div className="container-medical relative z-10">
-          <motion.div 
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1 }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6 lg:gap-8 text-center"
-          >
-            {[
-              { value: "5000+", label: "Patients Treated", icon: Heart },
-              { value: "15+", label: "Years Experience", icon: Star },
-              { value: "98%", label: "Satisfaction Rate", icon: CheckCircle2 },
-              { value: "24/7", label: "Support Available", icon: Clock }
-            ].map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                initial={{ scale: 0.5, opacity: 0, y: 50 }}
-                whileInView={{ scale: 1, opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.15, duration: 0.8, type: "spring" }}
-                whileHover={{ scale: 1.05, y: -5 }}
-                className="relative group"
-              >
-                {/* Glass card */}
-                <div className="p-3.5 sm:p-5 md:p-6 lg:p-8 rounded-xl sm:rounded-2xl bg-white/80 backdrop-blur-sm border border-white/20 shadow-lg hover:shadow-2xl transition-all duration-500 min-h-[140px] sm:min-h-[160px] flex flex-col justify-center">
-                  {/* Glow effect */}
-                  <div className="absolute inset-0 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#006f6f]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                  
-                  {/* Icon */}
-                  <motion.div
-                    className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-lg sm:rounded-xl flex items-center justify-center mx-auto mb-2.5 sm:mb-3 md:mb-4 shadow-lg flex-shrink-0"
-                    whileHover={{ rotate: 10, scale: 1.1 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <stat.icon className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 text-white" />
-                  </motion.div>
-
-                  {/* Value with counter animation */}
-                  <motion.div 
-                    className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-[#006f6f] mb-1.5 sm:mb-2 md:mb-3 leading-none"
-                    initial={{ scale: 0 }}
-                    whileInView={{ scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.2 + 0.5, type: "spring", stiffness: 200 }}
-                  >
-                    {stat.value}
-                  </motion.div>
-                  <p className="text-gray-700 font-medium text-[10px] leading-tight sm:text-xs md:text-sm lg:text-base px-1">{stat.label}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+              {[
+                { icon: Bot, title: '24/7 Availability', description: 'Instant kidney health explanations anytime, anywhere.' },
+                { icon: MessageCircle, title: 'Voice & Text Chat', description: 'Ask questions naturally and get clear, structured answers.' },
+                { icon: Clock, title: 'Prepares Your Visit', description: 'Organizes symptoms and lab questions ahead of your booking.' },
+                { icon: Shield, title: 'Encrypted Privacy', description: 'HIPAA-grade protection so your medical details stay confidential.' },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-2xl bg-white/5 border border-white/10 p-5 hover:bg-white/10 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/25 flex items-center justify-center mb-4">
+                    <item.icon className="w-5 h-5 text-teal-300" />
+                  </div>
+                  <h3 className="text-base font-bold text-white mb-1.5">{item.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{item.description}</p>
                 </div>
-              </motion.div>
-            ))}
-          </motion.div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Enhanced CTA Section */}
-      <section className="py-10 sm:py-14 md:py-20 lg:py-24 bg-gradient-to-br from-white via-gray-50 to-[#006f6f]/5 relative overflow-hidden">
-        {/* Background elements - hidden on mobile */}
-        <div className="absolute inset-0 hidden md:block">
-          <div className="absolute top-20 left-20 w-40 h-40 bg-[#006f6f]/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-20 right-20 w-60 h-60 bg-[#004f4f]/5 rounded-full blur-3xl" />
-        </div>
-
-        <div className="container-medical text-center relative z-10">
-          <motion.div
-            initial={{ y: 60, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              whileInView={{ scale: 1, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2, duration: 0.6 }}
-            >
-              <Badge className="mb-5 sm:mb-6 md:mb-8 px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 md:py-3 bg-gradient-to-r from-[#006f6f]/10 to-[#004f4f]/10 text-[#006f6f] border-[#006f6f]/20 text-xs sm:text-sm md:text-base lg:text-lg">
-                Start Your Journey Today
+      {/* Clinical Capabilities & Conditions Bento Section */}
+      <section className="py-14 sm:py-20 bg-white">
+        <div className="container-medical">
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+              <Badge className="mb-3 px-3.5 py-1 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/20 text-xs font-semibold">
+                Complete Clinical Workflow
               </Badge>
-            </motion.div>
-            
-            <h2 className="text-xl leading-tight sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-gray-900 mb-3 sm:mb-4 md:mb-6">
-              Ready to Transform Your{' '}
-              <span className="bg-gradient-to-r from-[#006f6f] to-[#004f4f] bg-clip-text text-transparent">
-                Kidney Care?
-              </span>
-            </h2>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-gray-600 mb-7 sm:mb-10 md:mb-12 max-w-3xl mx-auto leading-relaxed px-2">
-              Join thousands of patients who trust Dr. Ilango for their nephrology needs. 
-              Book your consultation today and take the first step towards better kidney health.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 md:gap-6 justify-center">
-              <motion.div
-                whileHover={{ scale: 1.05, y: -3 }}
-                whileTap={{ scale: 0.95 }}
-                className="relative group w-full sm:w-auto"
-              >
-                <div className="absolute -inset-1 bg-gradient-to-r from-[#006f6f] to-[#004f4f] rounded-xl sm:rounded-2xl blur opacity-40 group-hover:opacity-70 transition duration-300 hidden sm:block" />
-                <Button
-                  size="lg"
-                  className="relative w-full sm:w-auto px-6 sm:px-8 md:px-12 py-4 sm:py-5 md:py-6 bg-gradient-to-r from-[#006f6f] to-[#004f4f] hover:from-[#005555] hover:to-[#003f3f] text-white border-0 rounded-xl sm:rounded-2xl shadow-2xl text-[13px] sm:text-sm md:text-base lg:text-lg font-semibold min-h-[48px] sm:min-h-[52px]"
-                  onClick={() => handleBookConsultationClick()}
-                >
-                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-2 flex-shrink-0" />
-                  {showFreeOffer ? (
-                    <span>Book Your 1st Appointment Free</span>
-                  ) : (
-                    <>
-                      <span className="hidden sm:inline">Book Consultation Now</span>
-                      <span className="sm:hidden">Book Now</span>
-                    </>
-                  )}
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 ml-2 flex-shrink-0" />
-                </Button>
-              </motion.div>
-              
-              <motion.div
-                whileHover={{ scale: 1.05, y: -3 }}
-                whileTap={{ scale: 0.95 }}
-                className="w-full sm:w-auto"
-              >
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto px-6 sm:px-8 md:px-12 py-4 sm:py-5 md:py-6 border-2 border-[#006f6f]/30 text-[#006f6f] hover:bg-[#006f6f] hover:text-white backdrop-blur-sm bg-white/80 rounded-xl sm:rounded-2xl shadow-lg text-[13px] sm:text-sm md:text-base lg:text-lg font-semibold transition-all duration-300 min-h-[48px] sm:min-h-[52px]"
-                  onClick={() => navigate('/contact')}
-                >
-                  <Phone className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-2 flex-shrink-0" />
-                  Contact Us
-                </Button>
-              </motion.div>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight mb-2.5">
+                Everything Needed for Kidney Care
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600">
+                Built around clear communication, verified prescriptions, and effortless follow-up.
+              </p>
             </div>
-          </motion.div>
+
+            {/* 3 Capability Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 mb-12">
+              {[
+                {
+                  icon: Video,
+                  title: 'HD Video Consultations',
+                  description: 'Direct 45-minute face-to-face call with Dr. Ilango via encrypted Google Meet links sent right to your inbox.',
+                },
+                {
+                  icon: Upload,
+                  title: 'Lab Report Review & Chat',
+                  description: 'Upload blood creatinine, eGFR, or urine PDFs anytime for detailed written evaluation and chat follow-up.',
+                },
+                {
+                  icon: FileText,
+                  title: 'Digital Prescriptions',
+                  description: 'Receive clear medication schedules, dosage instructions, and next-review timelines saved inside My Profile.',
+                },
+              ].map((feature) => (
+                <div
+                  key={feature.title}
+                  onClick={() => handleBookConsultationClick()}
+                  className="cursor-pointer rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-[#006f6f] p-6 transition-all flex flex-col justify-between group"
+                >
+                  <div>
+                    <div className="w-11 h-11 rounded-xl bg-[#006f6f] text-white flex items-center justify-center mb-4">
+                      <feature.icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-900 mb-2">{feature.title}</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed mb-5">{feature.description}</p>
+                  </div>
+                  <div className="inline-flex items-center text-xs font-bold text-[#006f6f]">
+                    <span>Explore Consultation</span>
+                    <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Modern 2-Col Education + Conditions Card */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center rounded-2xl border border-slate-200 bg-slate-50/60 p-5 sm:p-8">
+              <div className="lg:col-span-5">
+                <div className="rounded-xl overflow-hidden aspect-[4/3] border border-slate-200 shadow-sm bg-white">
+                  <img
+                    src={KidneyAnatomyImage}
+                    alt="Kidney anatomy and nephrology care"
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+              <div className="lg:col-span-7 space-y-5">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+                    Conditions &amp; Kidney Health Managed by Dr. Ilango
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Your kidneys filter waste, balance fluids and electrolytes, and regulate blood pressure. Early specialist review helps preserve long-term kidney function.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    'Chronic Kidney Disease (CKD)',
+                    'High Creatinine / Low eGFR',
+                    'Diabetic Nephropathy',
+                    'Hypertensive Kidney Care',
+                    'Glomerulonephritis',
+                    'Kidney Stones Prevention',
+                    'Dialysis & Transplant Guidance',
+                    'Acute Kidney Injury',
+                  ].map((condition) => (
+                    <span
+                      key={condition}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#006f6f] shrink-0" />
+                      {condition}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="pt-2 flex flex-wrap gap-3">
+                  <Button
+                    onClick={() => handleBookConsultationClick()}
+                    className="bg-[#006f6f] hover:bg-[#005555] text-white font-semibold rounded-xl"
+                  >
+                    {showFreeOffer ? 'Start 1st Consultation Free' : 'Book Consultation'}
+                    <ArrowRight className="w-4 h-4 ml-1.5" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate('/about')}
+                    className="border-slate-300 text-slate-700 hover:bg-white rounded-xl"
+                  >
+                    Dr. Ilango&apos;s Credentials
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Clean Closing Conversion Banner */}
+      <section className="py-12 sm:py-16 bg-slate-50 border-t border-slate-200/70">
+        <div className="container-medical">
+          <div className="max-w-5xl mx-auto rounded-3xl bg-gradient-to-r from-[#006f6f] to-[#004f4f] text-white p-7 sm:p-10 lg:p-12 text-center shadow-xl">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight mb-3">
+              Ready to Speak With a Senior Nephrologist?
+            </h2>
+            <p className="text-sm sm:text-base text-teal-100 max-w-2xl mx-auto mb-7 leading-relaxed">
+              Browse plans and pricing freely — sign in only when you confirm your consultation slot or upload your reports.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button
+                size="lg"
+                onClick={() => handleBookConsultationClick()}
+                className="w-full sm:w-auto h-12 px-8 bg-white text-[#006f6f] hover:bg-teal-50 font-bold rounded-xl shadow-md"
+              >
+                <Calendar className="w-4 h-4 mr-2" />
+                {showFreeOffer ? 'Book Your 1st Consultation Free' : 'Book Your Consultation'}
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => navigate('/contact')}
+                className="w-full sm:w-auto h-12 px-7 border-white/35 bg-transparent text-white hover:bg-white/10 font-semibold rounded-xl"
+              >
+                <Phone className="w-4 h-4 mr-2" />
+                Contact Team
+              </Button>
+            </div>
+          </div>
         </div>
       </section>
 
