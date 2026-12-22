@@ -25,6 +25,8 @@ import {
 } from '../utils/formValidation';
 import { Navigation } from '../components/Navigation';
 import Footer from '../components/Footer';
+import { LoginModal } from '../components/LoginModal';
+import { OTPSignupModal } from '../components/OTPSignupModal';
 
 // Type definitions
 interface BookingDetails {
@@ -326,9 +328,12 @@ export default function BookingPage() {
   const [bookedAppointments, setBookedAppointments] = useState<Array<{ date: string, time: string, patientName: string }>>([]);
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
   const [isValidating, setIsValidating] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
   const [isFreeEligible, setIsFreeEligible] = useState<boolean>(() => getInitialFreeEligibility(user));
   const [isFreeChatEligible, setIsFreeChatEligible] = useState<boolean>(() => getInitialFreeChatEligibility(user));
   const countrySetRef = useRef(false);
+  const pendingAdvanceRef = useRef(false);
   const [bookingData, setBookingData] = useState({
     consultationType: 'initial',
     date: '',
@@ -352,11 +357,44 @@ export default function BookingPage() {
     try {
       const searchParams = new URLSearchParams(window.location.search);
       const planParam = searchParams.get('plan');
-      if (planParam === 'doctor_chat' || planParam === 'initial') {
-        setBookingData(prev => ({ ...prev, consultationType: planParam }));
+      const resumeParam = searchParams.get('resume');
+      const storedPlan = sessionStorage.getItem('nephro_pending_booking_plan');
+      const resolvedPlan =
+        planParam === 'doctor_chat' || planParam === 'initial'
+          ? planParam
+          : storedPlan === 'doctor_chat' || storedPlan === 'initial'
+          ? storedPlan
+          : null;
+
+      if (resolvedPlan) {
+        setBookingData(prev => ({ ...prev, consultationType: resolvedPlan }));
+      }
+      if (resumeParam === '1') {
+        pendingAdvanceRef.current = true;
       }
     } catch {}
   }, []);
+
+  // Pre-fill name/email & advance cleanly when user authenticates after picking a plan
+  useEffect(() => {
+    if (user) {
+      setBookingData(prev => ({
+        ...prev,
+        patientInfo: {
+          ...prev.patientInfo,
+          name: prev.patientInfo.name || user.name || '',
+          email: prev.patientInfo.email || user.email || '',
+        },
+      }));
+      if (pendingAdvanceRef.current) {
+        pendingAdvanceRef.current = false;
+        try { sessionStorage.removeItem('nephro_pending_booking_plan'); } catch {}
+        setIsLoginModalOpen(false);
+        setIsSignupModalOpen(false);
+        setStep(prev => (prev === 1 ? 2 : prev));
+      }
+    }
+  }, [user]);
 
   // Enhanced persistent storage using IndexedDB for payment data
   const storeBookingDataPersistent = async (bookingDetails: any) => {
@@ -499,13 +537,7 @@ export default function BookingPage() {
     return null;
   };
 
-  // Redirect to home with login prompt if not authenticated
-  useEffect(() => {
-    if (!loading && !user) {
-      toast.error('Please login to book an appointment');
-      navigate('/', loginRedirectState);
-    }
-  }, [user, loading, navigate]);
+  // Note: Booking plans are publicly browsable without forcing login upfront; login is only requested when moving forward past Step 1.
 
   // Store booking data when user reaches step 4 (review & payment) - BEFORE clicking payment button
   useEffect(() => {
@@ -835,20 +867,56 @@ export default function BookingPage() {
     ];
   }, [bookingData.country, userCountry, pricing.currency, isFreeEligible, isFreeChatEligible]);
 
+  const promptLoginForPlan = useCallback((planId?: string) => {
+    const activePlan = planId || bookingData.consultationType;
+    if (planId && planId !== bookingData.consultationType) {
+      setBookingData(prev => ({
+        ...prev,
+        consultationType: planId,
+        time: '',
+        istTime: '',
+      }));
+    }
+    try {
+      sessionStorage.setItem('nephro_pending_booking_plan', activePlan);
+      sessionStorage.setItem('redirect_after_login', `/booking?plan=${encodeURIComponent(activePlan)}&resume=1`);
+    } catch {}
+    pendingAdvanceRef.current = true;
+    setIsLoginModalOpen(true);
+    toast.info('Sign in or create a quick free account to continue with this plan');
+  }, [bookingData.consultationType]);
+
+  const handleSelectPlanAndContinue = useCallback((planId: string) => {
+    if (planId !== bookingData.consultationType) {
+      setBookingData(prev => ({
+        ...prev,
+        consultationType: planId,
+        time: '',
+        istTime: '',
+      }));
+    }
+    if (!user) {
+      promptLoginForPlan(planId);
+      return;
+    }
+    setStep(2);
+  }, [bookingData.consultationType, user, promptLoginForPlan]);
+
   const handleNext = useCallback(() => {
+    if (step === 1 && !user) {
+      promptLoginForPlan(bookingData.consultationType);
+      return;
+    }
     const currentMax = bookingData.consultationType === 'doctor_chat' ? 3 : 4;
-    console.log('🔄 handleNext called, current step:', step, 'max:', currentMax);
     if (step < currentMax) {
       const nextStep = step + 1;
-      console.log('🔄 Moving to step:', nextStep);
       setStep(nextStep);
       // Auto-select Cashfree when reaching payment step
       if (nextStep === currentMax && !bookingData.paymentMethod) {
-        console.log('💳 Auto-selecting Cashfree payment method');
         setBookingData(prev => ({ ...prev, paymentMethod: 'cashfree' }));
       }
     }
-  }, [step, bookingData.consultationType, bookingData.paymentMethod]);
+  }, [step, user, bookingData.consultationType, bookingData.paymentMethod, promptLoginForPlan]);
 
   const handleBack = useCallback(() => {
     console.log('⬅️ handleBack called, current step:', step);
@@ -858,11 +926,6 @@ export default function BookingPage() {
       setStep(prevStep);
     }
   }, [step]);
-
-  // Early return if not authenticated — placed AFTER all hooks
-  if (!user && !loading) {
-    return null;
-  }
 
   const handleSlotSelection = (slot: { time: string, istTime: string, available: boolean, isBooked?: boolean }) => {
     if (!slot.available) {
@@ -1522,6 +1585,25 @@ export default function BookingPage() {
                             </div>
                           ))}
                         </div>
+
+                        {/* Quick Action Row inside each Plan Card */}
+                        <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-between gap-3">
+                          <span className="text-xs font-medium text-gray-500">
+                            {!user ? 'Sign in asked only after clicking Continue' : 'Ready to proceed'}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectPlanAndContinue(type.id);
+                            }}
+                            className="bg-[#006f6f] hover:bg-[#005555] text-white font-semibold px-4 h-9"
+                          >
+                            {bookingData.consultationType === type.id ? 'Continue with Plan' : 'Select & Continue'}
+                            <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                          </Button>
+                        </div>
                       </CardContent>
                     </Card>
                   </motion.div>
@@ -2172,6 +2254,26 @@ export default function BookingPage() {
 
         {/* Step Content */}
         <div className="max-w-4xl mx-auto px-1 sm:px-2">
+          {step > 1 && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 bg-teal-50/70 border border-teal-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-teal-950">
+                  Selected Plan: {isDoctorChat ? 'Upload Files & Chat with Doctor' : 'Initial Video Consultation (45 min)'}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-xs font-bold border border-green-200">
+                  {isCurrentBookingFree ? 'FREE (1st Offer)' : getFormattedPrice(currentRegularAmount, pricing.currency)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="text-xs font-semibold text-[#006f6f] hover:underline"
+              >
+                Change Plan
+              </button>
+            </div>
+          )}
+
           {renderStep()}
 
           {/* Navigation Buttons */}
@@ -2244,7 +2346,7 @@ export default function BookingPage() {
                             : (isDoctorChat 
                                 ? `Pay ${getFormattedPrice(currentRegularAmount, pricing.currency)} & Start Chat` 
                                 : 'Pay Now')))
-                    : 'Next'}
+                    : step === 1 ? 'Continue with Plan' : 'Next'}
                 </span>
                 {isLastStep ? (
                   isCurrentBookingFree
@@ -2257,6 +2359,28 @@ export default function BookingPage() {
         </div>
       </div>
       <Footer />
+
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onSignupOpen={() => setIsSignupModalOpen(true)}
+        onSuccess={() => {
+          pendingAdvanceRef.current = false;
+          try { sessionStorage.removeItem('nephro_pending_booking_plan'); } catch {}
+          setStep(2);
+        }}
+        title="Sign In to Continue"
+        subtitle="Your selected consultation plan is saved — sign in or create an account to schedule"
+      />
+      <OTPSignupModal
+        isOpen={isSignupModalOpen}
+        onClose={() => setIsSignupModalOpen(false)}
+        onSuccess={() => {
+          pendingAdvanceRef.current = false;
+          try { sessionStorage.removeItem('nephro_pending_booking_plan'); } catch {}
+          setStep(2);
+        }}
+      />
     </div>
   );
 }

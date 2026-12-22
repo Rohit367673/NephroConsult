@@ -14,6 +14,7 @@ import { signOut } from 'firebase/auth';
 interface OTPSignupModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
 interface SignupData {
@@ -23,7 +24,7 @@ interface SignupData {
   confirmPassword: string;
 }
 
-export function OTPSignupModal({ isOpen, onClose }: OTPSignupModalProps) {
+export function OTPSignupModal({ isOpen, onClose, onSuccess }: OTPSignupModalProps) {
   const { updateUser } = useAuth();
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [isLoading, setIsLoading] = useState(false);
@@ -164,6 +165,7 @@ export function OTPSignupModal({ isOpen, onClose }: OTPSignupModalProps) {
           
           // Close modal - user is now logged in
           handleClose();
+          if (onSuccess) onSuccess();
         } else {
           handleClose();
         }
@@ -322,7 +324,10 @@ export function OTPSignupModal({ isOpen, onClose }: OTPSignupModalProps) {
                     </div>
                     <div className="mt-4">
                       <GoogleLoginButton 
-                        onSuccess={handleClose}
+                        onSuccess={() => {
+                          handleClose();
+                          if (onSuccess) onSuccess();
+                        }}
                         className="w-full"
                       />
                     </div>

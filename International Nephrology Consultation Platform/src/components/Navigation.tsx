@@ -52,7 +52,8 @@ export function Navigation({ onLoginOpen, onSignupOpen }: NavigationProps) {
 
     const hasValidSession = user && user.email;
 
-    if (!hasValidSession && (path === '/booking' || path === '/profile' || path === '/ai-doctor' || path.includes('dashboard'))) {
+    // Booking plans should be browsable without forcing login upfront
+    if (!hasValidSession && (path === '/profile' || path === '/ai-doctor' || path.includes('dashboard'))) {
       try {
         sessionStorage.setItem('redirect_after_login', path);
       } catch {}

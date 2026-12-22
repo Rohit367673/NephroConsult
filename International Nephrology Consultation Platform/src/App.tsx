@@ -20,6 +20,8 @@ import {
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { GoogleLoginButton } from './components/GoogleLoginButton';
 import { OTPSignupModal } from './components/OTPSignupModal';
+import { LoginModal } from './components/LoginModal';
+import { ConsultationGuideSection } from './components/ConsultationGuideSection';
 import { Navigation } from './components/Navigation';
 import Footer from './components/Footer';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
@@ -71,379 +73,7 @@ const getUserCountry = (): string => {
   return 'default';
 };
 
-// Login Modal Component
-function LoginModal({ isOpen, onClose, onSignupOpen }: { 
-  isOpen: boolean; 
-  onClose: () => void; 
-  onSignupOpen: () => void; 
-}) {
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const [formData, setFormData] = useState({ email: '', password: '' });
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    
-    const cleanEmail = formData.email.trim().toLowerCase();
-    const success = await login(cleanEmail, formData.password);
-    
-    if (success) {
-      onClose();
-      toast.success('Welcome back!');
-      const target = sessionStorage.getItem('redirect_after_login');
-      const adminEmails = ['rohit367673@gmail.com', 'suyambu54321@gmail.com', 'drs.ilangos@gmail.com'];
-      if (target) {
-        sessionStorage.removeItem('redirect_after_login');
-        navigate(target);
-      } else if (adminEmails.includes(cleanEmail)) {
-        navigate('/admin');
-      } else {
-        navigate('/profile');
-      }
-    } else {
-      toast.error('Invalid credentials. Please try again.');
-    }
-    
-    setIsLoading(false);
-  };
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="sr-only">Login to NephroConsult</DialogTitle>
-          <DialogDescription className="sr-only">
-            Sign in to your NephroConsult account to access your dashboard and book appointments
-          </DialogDescription>
-        </DialogHeader>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-        >
-          <div className="text-center mb-6">
-            <motion.div 
-              initial={{ y: -20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              className="w-16 h-16 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-xl flex items-center justify-center mx-auto mb-4"
-            >
-              <span className="text-white text-2xl font-bold">N</span>
-            </motion.div>
-            <motion.h1 
-              initial={{ y: -10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="text-2xl font-bold text-gray-900"
-            >
-              Welcome Back
-            </motion.h1>
-            <motion.p 
-              initial={{ y: -10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="text-gray-600 mt-2"
-            >
-              Sign in to your NephroConsult account
-            </motion.p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <motion.div
-              initial={{ x: -20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: 0.4 }}
-            >
-              <Label>Email Address</Label>
-              <Input
-                type="email"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="Enter your email"
-              />
-            </motion.div>
-
-            <motion.div
-              initial={{ x: -20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: 0.5 }}
-            >
-              <Label>Password</Label>
-              <Input
-                type="password"
-                required
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                placeholder="Enter your password"
-              />
-            </motion.div>
-
-            <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.6 }}
-            >
-              <Button
-                type="submit"
-                className="w-full bg-[#006f6f] hover:bg-[#005555]"
-                disabled={isLoading}
-              >
-                {isLoading ? 'Signing in...' : 'Sign In'}
-              </Button>
-            </motion.div>
-          </form>
-
-          {/* Google Login Button */}
-            {hasFirebaseCredentials && (
-              <div className="mt-4">
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white px-2 text-gray-500">Or continue with</span>
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <GoogleLoginButton 
-                    onSuccess={() => {
-                      onClose();
-                      const target = sessionStorage.getItem('redirect_after_login');
-                      if (target) {
-                        sessionStorage.removeItem('redirect_after_login');
-                        navigate(target);
-                      }
-                    }}
-                    className="w-full"
-                  />
-                </div>
-              </div>
-            )}
-
-            <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.7 }}
-              className="mt-6 text-center"
-            >
-              <p className="text-sm text-gray-600">
-                Don't have an account?{' '}
-                <Button
-                  variant="link"
-                  onClick={() => {
-                    onClose();
-                    onSignupOpen();
-                }}
-                className="text-[#006f6f] hover:underline p-0"
-              >
-                Sign up here
-              </Button>
-            </p>
-          </motion.div>
-        </motion.div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// Signup Modal Component
-function SignupModal({ isOpen, onClose, onLoginOpen }: { 
-  isOpen: boolean; 
-  onClose: () => void; 
-  onLoginOpen: () => void; 
-}) {
-  const { register } = useAuth();
-  const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    role: 'patient',
-    phone: '',
-    country: getUserCountry()
-  });
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
-    }
-    
-    setIsLoading(true);
-    
-    const success = await register(formData);
-    
-    if (success) {
-      onClose();
-      toast.success('Account created successfully! Welcome to NephroConsult.');
-      const target = sessionStorage.getItem('redirect_after_login');
-      if (target) {
-        sessionStorage.removeItem('redirect_after_login');
-        navigate(target);
-      } else {
-        navigate('/profile');
-      }
-    } else {
-      toast.error('Failed to create account. Please try again.');
-    }
-    
-    setIsLoading(false);
-  };
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="sr-only">Create NephroConsult Account</DialogTitle>
-          <DialogDescription className="sr-only">
-            Join NephroConsult to access expert nephrology care and book consultations with Dr. Ilango S. Prakasam
-          </DialogDescription>
-        </DialogHeader>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-        >
-          <div className="text-center mb-6">
-            <motion.div 
-              initial={{ y: -20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              className="w-16 h-16 bg-gradient-to-br from-[#006f6f] to-[#004f4f] rounded-xl flex items-center justify-center mx-auto mb-4"
-            >
-              <span className="text-white text-2xl font-bold">N</span>
-            </motion.div>
-            <h1 className="text-2xl font-bold text-gray-900">Create Account</h1>
-            <p className="text-gray-600 mt-2">Join NephroConsult today</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <Label>Account Type</Label>
-              <Select
-                value={formData.role}
-                onValueChange={(value) => setFormData({ ...formData, role: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="patient">Patient</SelectItem>
-                  <SelectItem value="doctor">Doctor</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label>Full Name</Label>
-              <Input
-                type="text"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Enter your name"
-              />
-            </div>
-
-            <div>
-              <Label>Email Address</Label>
-              <Input
-                type="email"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="Enter your email"
-              />
-            </div>
-
-            <div>
-              <Label>Phone Number</Label>
-              <Input
-                type="tel"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="Enter your phone number"
-              />
-            </div>
-
-            <div>
-              <Label>Password</Label>
-              <Input
-                type="password"
-                required
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                placeholder="Create a password"
-              />
-            </div>
-
-            <div>
-              <Label>Confirm Password</Label>
-              <Input
-                type="password"
-                required
-                value={formData.confirmPassword}
-                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                placeholder="Confirm your password"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full bg-[#006f6f] hover:bg-[#005555]"
-              disabled={isLoading}
-            >
-              {isLoading ? 'Creating Account...' : 'Create Account'}
-            </Button>
-          </form>
-
-          {/* Google Login Button */}
-          {hasFirebaseCredentials && (
-            <div className="mt-4">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2 text-gray-500">Or continue with</span>
-                </div>
-              </div>
-              <div className="mt-4">
-                <GoogleLoginButton 
-                  onSuccess={onClose}
-                  className="w-full"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
-              Already have an account?{' '}
-              <Button
-                variant="link"
-                onClick={() => {
-                  onClose();
-                  onLoginOpen();
-                }}
-                className="text-[#006f6f] hover:underline p-0"
-              >
-                Sign in here
-              </Button>
-            </p>
-          </div>
-        </motion.div>
-      </DialogContent>
-    </Dialog>
-  );
-}
+// Shared LoginModal imported from ./components/LoginModal.tsx
 
 // Floating Elements Component
 function FloatingElements() {
@@ -529,16 +159,20 @@ function HomePage() {
   );
   const showFreeOffer = !hasUsedFree;
 
-  const handleBookConsultationClick = () => {
-    if (!user) {
-      try {
-        sessionStorage.setItem('redirect_after_login', '/booking');
-      } catch {}
-      setIsLoginOpen(true);
-    } else {
-      navigate('/booking');
+  const handleBookConsultationClick = (plan?: 'initial' | 'doctor_chat') => {
+    navigate(plan ? `/booking?plan=${plan}` : '/booking');
+  };
+
+  const scrollToVideoGuide = () => {
+    const el = document.getElementById('how-it-works-video');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
+
+  const isIndiaUser = userCountry === 'IN';
+  const videoRegularLabel = isIndiaUser ? '₹499' : '$29';
+  const chatRegularLabel = isIndiaUser ? '₹100' : '$1';
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -736,7 +370,7 @@ function HomePage() {
                 className="mb-5 sm:mb-6 px-2 sm:px-3"
               >
                 <div
-                  onClick={handleBookConsultationClick}
+                  onClick={() => handleBookConsultationClick()}
                   style={{
                     backgroundColor: '#f0fdf4',
                     borderColor: '#86efac',
@@ -745,7 +379,7 @@ function HomePage() {
                   className="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-4 py-2 rounded-2xl sm:rounded-full border shadow-sm cursor-pointer hover:shadow-md transition-all text-xs sm:text-sm md:text-base font-semibold max-w-full text-center"
                 >
                   <span>🎁</span>
-                  <span>Special Offer: Your 1st Consultation &amp; 1st Doctor Chat are 100% FREE!</span>
+                  <span>Special Offer: Your 1st Video Consultation &amp; 1st Doctor Chat are 100% FREE — View Plans Without Login!</span>
                 </div>
               </motion.div>
             )}
@@ -755,80 +389,66 @@ function HomePage() {
               initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.22, duration: 0.35 }}
-              className="flex flex-col sm:flex-row gap-3 sm:gap-4 md:gap-6 justify-center mb-10 sm:mb-14 md:mb-16 px-2 sm:px-4"
+              className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center mb-10 sm:mb-14 md:mb-16 px-2 sm:px-4"
             >
               <motion.div
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
+                whileHover={{ scale: 1.03, y: -2 }}
+                whileTap={{ scale: 0.97 }}
                 className="relative group w-full sm:w-auto"
               >
                 <div className="absolute -inset-1 bg-gradient-to-r from-[#006f6f] to-[#004f4f] rounded-xl blur opacity-30 group-hover:opacity-60 transition duration-300 hidden sm:block" />
                 <Button
                   size="lg"
-                  className="relative w-full sm:w-auto px-5 sm:px-7 md:px-10 py-4 sm:py-5 md:py-6 bg-gradient-to-r from-[#006f6f] to-[#004f4f] hover:from-[#005555] hover:to-[#003f3f] text-white border-0 rounded-xl shadow-xl text-[13px] sm:text-sm md:text-base lg:text-lg min-h-[48px] sm:min-h-[52px]"
-                  onClick={handleBookConsultationClick}
+                  className="relative w-full sm:w-auto px-6 sm:px-8 py-4 sm:py-5 bg-gradient-to-r from-[#006f6f] to-[#004f4f] hover:from-[#005555] hover:to-[#003f3f] text-white border-0 rounded-xl shadow-xl text-sm sm:text-base min-h-[50px]"
+                  onClick={() => handleBookConsultationClick()}
                 >
-                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-2 flex-shrink-0" />
+                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
                   <span className="font-semibold">
-                    {showFreeOffer ? (
-                      <>
-                        <span>Book Your 1st Appointment Free</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="hidden sm:inline">Book Consultation</span>
-                        <span className="sm:hidden">Book Now</span>
-                      </>
-                    )}
+                    {showFreeOffer ? 'See Plans & Book Free' : 'See Consultation Plans'}
                   </span>
-                  <motion.div
-                    className="absolute inset-0 bg-white/20 rounded-xl"
-                    initial={{ opacity: 0 }}
-                    whileHover={{ opacity: 1 }}
-                    transition={{ duration: 0.3 }}
-                  />
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2 flex-shrink-0" />
                 </Button>
               </motion.div>
-              
+
               <motion.div
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
+                whileHover={{ scale: 1.03, y: -2 }}
+                whileTap={{ scale: 0.97 }}
                 className="relative group w-full sm:w-auto"
               >
                 <Button
                   variant="outline"
                   size="lg"
-                  className="w-full sm:w-auto px-5 sm:px-7 md:px-10 py-4 sm:py-5 md:py-6 border-2 border-[#006f6f]/30 text-[#006f6f] hover:bg-[#006f6f] hover:text-white backdrop-blur-sm bg-white/70 rounded-xl shadow-lg text-[13px] sm:text-sm md:text-base lg:text-lg font-semibold transition-all duration-300 min-h-[48px] sm:min-h-[52px]"
+                  className="w-full sm:w-auto px-5 sm:px-7 py-4 sm:py-5 border-2 border-[#006f6f]/30 text-[#006f6f] hover:bg-[#006f6f] hover:text-white backdrop-blur-sm bg-white/85 rounded-xl shadow-md text-sm sm:text-base font-semibold transition-all duration-300 min-h-[50px]"
+                  onClick={scrollToVideoGuide}
+                >
+                  <PlayCircle className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
+                  <span>Watch 1-Min Flow Video</span>
+                </Button>
+              </motion.div>
+              
+              <motion.div
+                whileHover={{ scale: 1.03, y: -2 }}
+                whileTap={{ scale: 0.97 }}
+                className="relative group w-full sm:w-auto"
+              >
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full sm:w-auto px-5 sm:px-7 py-4 sm:py-5 border-2 border-slate-200 text-slate-700 hover:border-[#006f6f]/40 hover:bg-white rounded-xl shadow-sm bg-white/85 text-sm sm:text-base font-semibold transition-all duration-300 min-h-[50px]"
                   onClick={() => {
                     if (!user) {
                       try {
                         sessionStorage.setItem('redirect_after_login', '/ai-doctor');
                       } catch {}
                       setIsLoginOpen(true);
-                      toast.info('🔐 Please sign in to consult with the AI Doctor');
+                      toast.info('Please sign in to consult with the AI Doctor');
                     } else {
                       navigate('/ai-doctor');
                     }
                   }}
                 >
-                  <Video className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-2 flex-shrink-0" />
-                  <span className="font-semibold">Consult AI Doctor</span>
-                </Button>
-              </motion.div>
-
-              <motion.div
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                className="relative group w-full sm:w-auto"
-              >
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto px-5 sm:px-7 md:px-10 py-4 sm:py-5 md:py-6 border-2 border-[#006f6f]/30 text-[#006f6f] hover:bg-[#006f6f] hover:text-white backdrop-blur-sm bg-white/70 rounded-xl shadow-lg text-[13px] sm:text-sm md:text-base lg:text-lg font-semibold transition-all duration-300 min-h-[48px] sm:min-h-[52px]"
-                  onClick={() => navigate('/contact')}
-                >
-                  <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-2 flex-shrink-0" />
-                  Contact Us
+                  <Bot className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0 text-[#006f6f]" />
+                  <span>Consult AI Doctor</span>
                 </Button>
               </motion.div>
             </motion.div>
@@ -868,6 +488,134 @@ function HomePage() {
           </motion.div>
         </div>
       </section>
+
+      {/* Direct Consultation Plan Comparison (No Login Wall to Browse) */}
+      <section className="py-12 sm:py-16 bg-white border-t border-slate-100">
+        <div className="container-medical">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-8 sm:mb-10">
+              <Badge className="mb-3 px-3.5 py-1 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/20 text-xs font-semibold">
+                Simple &amp; Transparent Pricing
+              </Badge>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-2.5">
+                Choose How You Want to Consult <span className="text-[#006f6f]">Dr. Ilango</span>
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+                Compare both options freely below. You are only asked to sign in after selecting a plan and moving forward.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+              {/* Plan 1: Live Video Call */}
+              <div
+                onClick={() => handleBookConsultationClick('initial')}
+                className="group cursor-pointer rounded-2xl border-2 border-slate-200 hover:border-[#006f6f] bg-gradient-to-br from-white to-teal-50/40 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-[#006f6f] text-white flex items-center justify-center shrink-0">
+                        <Video className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg sm:text-xl font-bold text-slate-900">1-on-1 Live Video Call</h3>
+                        <p className="text-xs sm:text-sm text-slate-500">45 min via Google Meet</p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      {showFreeOffer ? (
+                        <>
+                          <span className="text-xs text-slate-400 line-through block">{videoRegularLabel}</span>
+                          <span className="text-xl sm:text-2xl font-extrabold text-emerald-600">FREE</span>
+                        </>
+                      ) : (
+                        <span className="text-xl sm:text-2xl font-extrabold text-[#006f6f]">{videoRegularLabel}</span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-600 mb-4 leading-relaxed">
+                    Talk face-to-face with Dr. Ilango S. Prakasam for comprehensive kidney assessment, medication planning, and treatment guidance.
+                  </p>
+                  <ul className="space-y-2 text-xs sm:text-sm text-slate-700 mb-6">
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#006f6f] shrink-0" />Instant email confirmation &amp; Google Meet link</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#006f6f] shrink-0" />Optional lab PDFs reviewed during the call</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#006f6f] shrink-0" />Official digital prescription saved in Profile</li>
+                  </ul>
+                </div>
+                <Button className="w-full h-11 bg-[#006f6f] hover:bg-[#005555] text-white font-semibold">
+                  {showFreeOffer ? 'Choose Video Consultation (1st Free)' : 'Select Video Consultation'}
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+
+              {/* Plan 2: Upload Reports & Doctor Chat */}
+              <div
+                onClick={() => handleBookConsultationClick('doctor_chat')}
+                className="group cursor-pointer rounded-2xl border-2 border-slate-200 hover:border-[#006f6f] bg-gradient-to-br from-white to-emerald-50/35 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <FileText className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg sm:text-xl font-bold text-slate-900">Upload Reports &amp; Doctor Chat</h3>
+                        <p className="text-xs sm:text-sm text-slate-500">Doctor reply within 12–24 hrs</p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      {showFreeOffer ? (
+                        <>
+                          <span className="text-xs text-slate-400 line-through block">{chatRegularLabel}</span>
+                          <span className="text-xl sm:text-2xl font-extrabold text-emerald-600">FREE</span>
+                        </>
+                      ) : (
+                        <span className="text-xl sm:text-2xl font-extrabold text-[#006f6f]">{chatRegularLabel}</span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-600 mb-4 leading-relaxed">
+                    No call scheduling needed. Upload blood, urine, or creatinine PDFs anytime and receive Dr. Ilango&apos;s detailed written review and follow-up chat.
+                  </p>
+                  <ul className="space-y-2 text-xs sm:text-sm text-slate-700 mb-6">
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Upload multiple lab PDFs &amp; report photos</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Direct two-way chat + email notification per reply</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />Digital prescription &amp; clinical summary in Profile</li>
+                  </ul>
+                </div>
+                <Button className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                  {showFreeOffer ? 'Upload Reports & Chat (1st Free)' : 'Start Report Review & Chat'}
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Ultra-Simple 4-Step Flow Strip */}
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+              {[
+                { num: '1', label: 'Pick Plan First', desc: 'View pricing freely' },
+                { num: '2', label: 'Quick Sign-In', desc: 'Google or email' },
+                { num: '3', label: 'Meet or Upload', desc: 'Slot or PDF reports' },
+                { num: '4', label: 'Care & Rx', desc: 'Email + Profile access' },
+              ].map((s) => (
+                <div key={s.num} className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#006f6f] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                    {s.num}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">{s.label}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{s.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Patient Walkthrough Video Section */}
+      <ConsultationGuideSection />
 
       {/* AI Assistant Section */}
       <section className="py-10 sm:py-14 md:py-20 lg:py-24 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
@@ -1147,13 +895,7 @@ function HomePage() {
                 transition={{ delay: index * 0.2, duration: 0.8 }}
                 whileHover={{ y: -10, scale: 1.02 }}
                 className="group relative cursor-pointer"
-                onClick={() => {
-                  if (!user) {
-                    setIsLoginOpen(true);
-                  } else {
-                    navigate('/booking');
-                  }
-                }}
+                onClick={() => handleBookConsultationClick()}
               >
                 {/* Glass morphism card */}
                 <div className={`relative h-full flex flex-col p-5 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl bg-gradient-to-br ${feature.gradient} backdrop-blur-sm border border-slate-200/80 shadow-md hover:shadow-xl hover:border-[#006f6f]/40 transition-all duration-300`}>
@@ -1401,7 +1143,7 @@ function HomePage() {
               <Button
                 size="lg"
                 className="w-full sm:w-auto bg-gradient-to-r from-[#006f6f] to-[#004f4f] hover:from-[#005555] hover:to-[#003f3f] text-white px-5 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 text-[13px] sm:text-sm md:text-base min-h-[48px]"
-                onClick={handleBookConsultationClick}
+                onClick={() => handleBookConsultationClick()}
               >
                 <Calendar className="w-4 h-4 md:w-5 md:h-5 mr-2 flex-shrink-0" />
                 {showFreeOffer ? 'Book Your 1st Appointment Free' : 'Book Your Consultation'}
@@ -1531,7 +1273,7 @@ function HomePage() {
                 <Button
                   size="lg"
                   className="relative w-full sm:w-auto px-6 sm:px-8 md:px-12 py-4 sm:py-5 md:py-6 bg-gradient-to-r from-[#006f6f] to-[#004f4f] hover:from-[#005555] hover:to-[#003f3f] text-white border-0 rounded-xl sm:rounded-2xl shadow-2xl text-[13px] sm:text-sm md:text-base lg:text-lg font-semibold min-h-[48px] sm:min-h-[52px]"
-                  onClick={handleBookConsultationClick}
+                  onClick={() => handleBookConsultationClick()}
                 >
                   <Calendar className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mr-2 flex-shrink-0" />
                   {showFreeOffer ? (
@@ -2275,19 +2017,17 @@ export default function App() {
             {/* Debug Route - remove in production */}
             <Route path="/debug" element={<DebugPage />} />
             
-            {/* Booking Routes */}
+            {/* Booking Route — Publicly accessible so patients can inspect plans before logging in */}
             <Route
               path="/booking"
               element={
-                <ProtectedRoute allowedRoles={["patient", "doctor", "admin"]}>
-                  <PageWrapper seoProps={{
-                    title: "Book Online Nephrology Consultation | NephroConsult",
-                    description: "Book your online nephrology consultation with Dr. Ilango S. Prakasam. Easy 5-step booking process with secure payment options. International pricing in USD, INR, GBP, EUR. Schedule your kidney specialist appointment today.",
-                    keywords: "book nephrology consultation, online kidney doctor appointment, nephrologist booking, kidney specialist appointment, online medical consultation booking, Dr Ilango S Prakasam appointment, nephrology video consultation booking"
-                  }}>
-                    <BookingPage />
-                  </PageWrapper>
-                </ProtectedRoute>
+                <PageWrapper seoProps={{
+                  title: "Book Online Nephrology Consultation | NephroConsult",
+                  description: "Book your online nephrology consultation with Dr. Ilango S. Prakasam. Compare live video calls and report-review doctor chat before logging in. International pricing in USD, INR, GBP, EUR.",
+                  keywords: "book nephrology consultation, online kidney doctor appointment, nephrologist booking, kidney specialist appointment, online medical consultation booking, Dr Ilango S Prakasam appointment, nephrology video consultation booking"
+                }}>
+                  <BookingPage />
+                </PageWrapper>
               }
             />
             
