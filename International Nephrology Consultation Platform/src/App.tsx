@@ -236,11 +236,11 @@ function HomePage() {
               <div className="rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-900/5 p-5 sm:p-6">
                 {/* Doctor Identity Row */}
                 <div className="flex items-center gap-4 pb-5 border-b border-slate-100">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[#006f6f]/20 shrink-0 bg-slate-100">
+                  <div className="w-20 aspect-[2/3] rounded-xl overflow-hidden border-2 border-[#006f6f]/20 shrink-0 bg-slate-100 shadow-sm">
                     <img
                       src={DoctorPhoto}
                       alt="Dr. Ilango S. Prakasam"
-                      className="w-full h-full object-cover object-top"
+                      className="w-full h-full object-cover object-center"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -1158,11 +1158,11 @@ function AboutPage() {
                 transition={{ duration: 0.35 }}
                 className="flex justify-center"
               >
-                <div className="w-72 sm:w-80 md:w-96 aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl border-2 border-white bg-white">
+                <div className="w-72 sm:w-80 md:w-96 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border-2 border-white bg-white">
                   <img 
                     src={DoctorPhoto}
                     alt="Dr. Ilango S. Prakasam"
-                    className="w-full h-full object-cover object-top"
+                    className="w-full h-full object-cover object-center"
                     loading="lazy"
                   />
                 </div>
