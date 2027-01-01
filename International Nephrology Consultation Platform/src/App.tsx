@@ -26,6 +26,7 @@ import { Navigation } from './components/Navigation';
 import Footer from './components/Footer';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
 import SEOHead from './components/SEOHead';
+import { seoConfigs } from './utils/seoConfigs';
 // Images
 import DoctorPhoto from './asset/PHOTO-2025-09-26-17-36-15.jpg';
 import KidneyAnatomyImage from './asset/images.jpeg';
@@ -679,6 +680,55 @@ function HomePage() {
         </div>
       </section>
 
+      {/* Compact Patient FAQ Section (Synced with FAQPage JSON-LD) */}
+      <section id="faq" className="py-12 sm:py-16 bg-white border-t border-slate-100">
+        <div className="container-medical">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-8 sm:mb-10">
+              <Badge className="mb-3 px-3.5 py-1 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/25 text-xs font-semibold">
+                Common Questions
+              </Badge>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                {
+                  q: 'Is my 1st consultation or Doctor Chat really free?',
+                  a: 'Yes. New patients receive both their 1st 45-minute Live Video Consultation and their 1st Doctor Chat lab evaluation completely free, with local pricing shown upfront.',
+                },
+                {
+                  q: 'Can I compare plans before signing in?',
+                  a: 'Yes. Browse Video Consultation and Doctor Chat plans freely without any login popup. Sign-in is requested only when you confirm a slot or upload reports.',
+                },
+                {
+                  q: 'How do I share creatinine or urine lab PDFs?',
+                  a: 'Choose Doctor Chat, describe your symptoms, and attach your blood/urine PDFs or photos. Dr. Ilango reviews them in 12–24 hours with email alerts on every reply.',
+                },
+                {
+                  q: 'Where do I join Google Meet & get prescriptions?',
+                  a: 'Every confirmed booking sends an instant email with a one-click Join Google Meet button, and all upcoming visits, reports, and prescriptions stay inside My Profile.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.q}
+                  className="p-5 rounded-2xl border border-slate-200 bg-slate-50/60"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mb-1.5">
+                    {item.q}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {item.a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <Footer />
 
       <LoginModal 
@@ -1062,6 +1112,55 @@ function ContactPage() {
         </div>
       </section>
 
+      {/* Compact Patient FAQ Section (Synced with FAQPage JSON-LD) */}
+      <section id="faq" className="py-12 sm:py-16 bg-white border-t border-slate-100">
+        <div className="container-medical">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-8 sm:mb-10">
+              <Badge className="mb-3 px-3.5 py-1 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/25 text-xs font-semibold">
+                Common Questions
+              </Badge>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                {
+                  q: 'Is my 1st consultation or Doctor Chat really free?',
+                  a: 'Yes. New patients receive both their 1st 45-minute Live Video Consultation and their 1st Doctor Chat lab evaluation completely free, with local pricing shown upfront.',
+                },
+                {
+                  q: 'Can I compare plans before signing in?',
+                  a: 'Yes. Browse Video Consultation and Doctor Chat plans freely without any login popup. Sign-in is requested only when you confirm a slot or upload reports.',
+                },
+                {
+                  q: 'How do I share creatinine or urine lab PDFs?',
+                  a: 'Choose Doctor Chat, describe your symptoms, and attach your blood/urine PDFs or photos. Dr. Ilango reviews them in 12–24 hours with email alerts on every reply.',
+                },
+                {
+                  q: 'Where do I join Google Meet & get prescriptions?',
+                  a: 'Every confirmed booking sends an instant email with a one-click Join Google Meet button, and all upcoming visits, reports, and prescriptions stay inside My Profile.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.q}
+                  className="p-5 rounded-2xl border border-slate-200 bg-slate-50/60"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mb-1.5">
+                    {item.q}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {item.a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <Footer />
       <LoginModal 
         isOpen={isLoginOpen} 
@@ -1269,6 +1368,55 @@ function AboutPage() {
         </div>
       </section>
 
+      {/* Compact Patient FAQ Section (Synced with FAQPage JSON-LD) */}
+      <section id="faq" className="py-12 sm:py-16 bg-white border-t border-slate-100">
+        <div className="container-medical">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-8 sm:mb-10">
+              <Badge className="mb-3 px-3.5 py-1 bg-[#006f6f]/10 text-[#006f6f] border-[#006f6f]/25 text-xs font-semibold">
+                Common Questions
+              </Badge>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                {
+                  q: 'Is my 1st consultation or Doctor Chat really free?',
+                  a: 'Yes. New patients receive both their 1st 45-minute Live Video Consultation and their 1st Doctor Chat lab evaluation completely free, with local pricing shown upfront.',
+                },
+                {
+                  q: 'Can I compare plans before signing in?',
+                  a: 'Yes. Browse Video Consultation and Doctor Chat plans freely without any login popup. Sign-in is requested only when you confirm a slot or upload reports.',
+                },
+                {
+                  q: 'How do I share creatinine or urine lab PDFs?',
+                  a: 'Choose Doctor Chat, describe your symptoms, and attach your blood/urine PDFs or photos. Dr. Ilango reviews them in 12–24 hours with email alerts on every reply.',
+                },
+                {
+                  q: 'Where do I join Google Meet & get prescriptions?',
+                  a: 'Every confirmed booking sends an instant email with a one-click Join Google Meet button, and all upcoming visits, reports, and prescriptions stay inside My Profile.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.q}
+                  className="p-5 rounded-2xl border border-slate-200 bg-slate-50/60"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mb-1.5">
+                    {item.q}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {item.a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <Footer />
       
       <LoginModal 
@@ -1330,39 +1478,23 @@ export default function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={
-              <PageWrapper seoProps={{
-                title: "NephroConsult - Expert Kidney Specialist | Online Nephrology Consultation",
-                description: "Get expert nephrology consultations from Dr. Ilango S. Prakasam (MBBS, MD, DM Nephrology). Specialized treatment for chronic kidney disease, dialysis planning, kidney transplant counseling, acute renal failure, and comprehensive kidney care. Book secure online consultations with experienced nephrologist.",
-                keywords: "nephrology consultation online, kidney specialist doctor, chronic kidney disease treatment, CKD management, dialysis planning, kidney transplant counseling, acute kidney injury, renal failure treatment, kidney disease symptoms, nephrology expert India, online kidney doctor consultation"
-              }}>
+              <PageWrapper seoProps={seoConfigs.home}>
                 <HomePage />
               </PageWrapper>
             } />
             <Route path="/about" element={
-              <PageWrapper seoProps={{
-                title: "About Dr. Ilango S. Prakasam - Expert Nephrologist | NephroConsult",
-                description: "Learn about Dr. Ilango S. Prakasam, MBBS, MD, DM Nephrology - a leading kidney specialist with extensive experience in chronic kidney disease treatment, dialysis planning, and kidney transplant counseling. Expert nephrology care with international consultation services.",
-                keywords: "Dr Ilango S Prakasam nephrologist, kidney specialist doctor, nephrology expert India, chronic kidney disease specialist, dialysis expert, kidney transplant doctor, renal medicine specialist, nephrology qualifications, kidney doctor experience"
-              }}>
+              <PageWrapper seoProps={seoConfigs.about}>
                 <AboutPage />
               </PageWrapper>
             } />
             <Route path="/contact" element={
-              <PageWrapper seoProps={{
-                title: "Contact NephroConsult - Book Kidney Specialist Consultation",
-                description: "Contact NephroConsult to book your online nephrology consultation with Dr. Ilango S. Prakasam. Get expert kidney care through secure video consultations. Available internationally with region-specific pricing. Schedule your appointment today.",
-                keywords: "contact nephrologist, book kidney consultation, nephrology appointment, kidney specialist contact, online doctor booking, nephrology consultation contact, Dr Ilango S Prakasam contact, kidney doctor appointment"
-              }}>
+              <PageWrapper seoProps={seoConfigs.contact}>
                 <ContactPage />
               </PageWrapper>
             } />
             <Route path="/ai-doctor" element={
               <ProtectedRoute allowedRoles={["patient", "doctor", "admin"]}>
-                <PageWrapper seoProps={{
-                  title: "AI Doctor Assistant | NephroConsult - Intelligent Healthcare Companion",
-                  description: "Meet your AI Doctor Assistant at NephroConsult. Get instant medical guidance, schedule appointments, and receive personalized health recommendations with our advanced AI-powered healthcare assistant. Available 24/7 for your kidney health queries.",
-                  keywords: "AI doctor assistant, medical AI chatbot, healthcare AI, kidney health AI, AI nephrology consultation, intelligent health assistant, AI medical guidance, automated health advice"
-                }}>
+                <PageWrapper seoProps={seoConfigs.aiDoctor}>
                   <AIDoctorPage />
                 </PageWrapper>
               </ProtectedRoute>
@@ -1392,11 +1524,7 @@ export default function App() {
             <Route
               path="/booking"
               element={
-                <PageWrapper seoProps={{
-                  title: "Book Online Nephrology Consultation | NephroConsult",
-                  description: "Book your online nephrology consultation with Dr. Ilango S. Prakasam. Compare live video calls and report-review doctor chat before logging in. International pricing in USD, INR, GBP, EUR.",
-                  keywords: "book nephrology consultation, online kidney doctor appointment, nephrologist booking, kidney specialist appointment, online medical consultation booking, Dr Ilango S Prakasam appointment, nephrology video consultation booking"
-                }}>
+                <PageWrapper seoProps={seoConfigs.booking}>
                   <BookingPage />
                 </PageWrapper>
               }

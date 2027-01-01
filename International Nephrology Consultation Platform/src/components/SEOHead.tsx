@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 
 interface SEOHeadProps {
@@ -13,9 +13,9 @@ interface SEOHeadProps {
 }
 
 const SEOHead: React.FC<SEOHeadProps> = ({
-  title = 'NephroConsult - Expert Kidney Specialist | Online Nephrology Consultation',
-  description = 'Get expert nephrology consultations from Dr. Ilango S. Prakasam (MBBS, MD, DM Nephrology). Specialized treatment for chronic kidney disease, dialysis planning, kidney transplant counseling, acute renal failure, and comprehensive kidney care. Book secure online consultations with experienced nephrologist.',
-  keywords = 'nephrology consultation online, kidney specialist doctor, chronic kidney disease treatment, CKD management, dialysis planning, kidney transplant counseling, acute kidney injury, renal failure treatment, kidney disease symptoms, nephrology expert India, online kidney doctor consultation, kidney health checkup, proteinuria treatment, hypertension kidney, diabetic nephropathy, polycystic kidney disease, glomerulonephritis treatment, nephrotic syndrome, kidney stones treatment, electrolyte imbalance, kidney biopsy consultation, hemodialysis guidance, peritoneal dialysis, kidney function tests, creatinine levels, blood urea nitrogen, GFR calculation, kidney disease stages, renal diet consultation, Dr Ilango S Prakasam nephrologist, international kidney care, telemedicine nephrology, virtual kidney consultation, kidney second opinion, renal replacement therapy, kidney failure management, uremia treatment, fluid retention kidney',
+  title = 'NephroConsult | Online Nephrologist & Kidney Specialist — 1st Consultation FREE',
+  description = 'Consult Senior Nephrologist Dr. Ilango S. Prakasam (MBBS, MD, DM Nephrology) via 1-on-1 Google Meet video call or upload creatinine & urine reports for Doctor Chat. 1st Video Consultation & 1st Doctor Chat FREE.',
+  keywords = 'online nephrologist consultation, kidney specialist doctor, Dr Ilango S Prakasam, chronic kidney disease treatment, creatinine report review, digital kidney prescription, free first kidney consultation',
   canonical,
   ogImage = 'https://nephroconsultation.com/og-image.png',
   ogType = 'website',
@@ -25,22 +25,23 @@ const SEOHead: React.FC<SEOHeadProps> = ({
   const resolvedCanonical =
     canonical ||
     (typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
-      : 'https://www.nephroconsultation.com/');
+      ? `https://nephroconsultation.com${window.location.pathname === '/' ? '/' : window.location.pathname}`
+      : 'https://nephroconsultation.com/');
 
   const defaultSchema = {
     "@context": "https://schema.org",
-    "@type": "MedicalBusiness",
-    "name": "NephroConsult",
+    "@type": ["MedicalClinic", "MedicalBusiness"],
+    "name": "NephroConsult — Dr. Ilango S. Prakasam Online Nephrology Clinic",
     "description": description,
     "url": resolvedCanonical,
-    "logo": "https://www.nephroconsultation.com/logo.svg",
+    "email": "suyambu54321@gmail.com",
+    "logo": "https://nephroconsultation.com/logo.svg",
     "image": ogImage,
-    "priceRange": "$$",
-    "address": {
-      "@type": "PostalAddress",
-      "addressCountry": "IN"
-    },
+    "areaServed": ["IN", "US", "GB", "AE", "SG", "AU", "CA"],
+    "sameAs": [
+      "https://www.instagram.com/nephroconsult",
+      "https://www.linkedin.com/in/llango-suyamprakasam-65609624"
+    ],
     "medicalSpecialty": [
       {
         "@type": "MedicalSpecialty",
@@ -145,18 +146,23 @@ const SEOHead: React.FC<SEOHeadProps> = ({
         "procedureType": "Diagnostic",
         "description": "GFR calculation, creatinine analysis, and comprehensive kidney function evaluation"
       }
-    ],
-    "openingHoursSpecification": [
-      {
-        "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-        "opens": "09:00",
-        "closes": "18:00"
-      }
     ]
   };
 
   const finalSchema = schema || defaultSchema;
+
+  useEffect(() => {
+    const links = Array.from(document.querySelectorAll('link[rel="canonical"]'));
+    if (links.length === 0) {
+      const link = document.createElement('link');
+      link.rel = 'canonical';
+      link.href = resolvedCanonical;
+      document.head.appendChild(link);
+      return;
+    }
+    links[0].setAttribute('href', resolvedCanonical);
+    links.slice(1).forEach((dup) => dup.remove());
+  }, [resolvedCanonical]);
 
   return (
     <Helmet>

@@ -3,23 +3,39 @@
   <!-- Homepage -->
   <url>
     <loc>https://nephroconsultation.com/</loc>
-    <lastmod>2026-03-09</lastmod>
-    <changefreq>daily</changefreq>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
 
-  <!-- About Page -->
+  <!-- Plans & Booking Page -->
+  <url>
+    <loc>https://nephroconsultation.com/booking</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- About Dr. Ilango S. Prakasam -->
   <url>
     <loc>https://nephroconsultation.com/about</loc>
-    <lastmod>2026-03-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- AI Kidney Assistant -->
+  <url>
+    <loc>https://nephroconsultation.com/ai-doctor</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <!-- Contact Page -->
   <url>
     <loc>https://nephroconsultation.com/contact</loc>
-    <lastmod>2026-03-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -27,7 +43,7 @@
   <!-- Terms Page -->
   <url>
     <loc>https://nephroconsultation.com/terms</loc>
-    <lastmod>2026-03-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -35,7 +51,7 @@
   <!-- Cookies Page -->
   <url>
     <loc>https://nephroconsultation.com/cookies</loc>
-    <lastmod>2026-03-09</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

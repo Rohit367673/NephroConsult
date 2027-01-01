@@ -1,6 +1,5 @@
 # Robots.txt for NephroConsult
-# Updated: January 25, 2025
-# Allow all search engines to crawl the site
+# Allow search engines to crawl all public consultation & specialist pages
 
 User-agent: *
 Allow: /
@@ -8,21 +7,23 @@ Allow: /
 # Sitemap location
 Sitemap: https://nephroconsultation.com/sitemap.xml
 
-# Block admin and api routes
+# Block private user, doctor, admin, and API routes
 Disallow: /admin/
 Disallow: /api/
 Disallow: /doctor/dashboard
 Disallow: /patient/dashboard
+Disallow: /doctor-chat
+Disallow: /profile
+Disallow: /debug
 
-# Allow important public pages
+# Allow important public discovery & booking pages
 Allow: /
 Allow: /about
+Allow: /booking
+Allow: /ai-doctor
 Allow: /contact
 Allow: /terms
 Allow: /cookies
 
-# Booking flow requires login
-Disallow: /booking
-
-# Crawl delay (in seconds) to be respectful
+# Crawl delay (in seconds)
 Crawl-delay: 1
