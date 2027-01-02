@@ -96,18 +96,23 @@ export default function Footer() {
 
             {/* Services */}
             <motion.div variants={itemVariants}>
-              <h4 className="text-lg font-semibold mb-6">Our Services</h4>
+              <h4 className="text-lg font-semibold mb-6">Kidney Care Guides</h4>
               <ul className="space-y-3">
                 {[
-                  'Video Consultations',
-                  'Upload Files & Doctor Chat',
-                  'Lab Report Analysis',
-                  'Digital Prescriptions',
-                  'Online Kidney Care',
-                  'Health Monitoring'
+                  { name: 'Video Consultations', href: '/booking?plan=initial' },
+                  { name: 'Upload Files & Doctor Chat', href: '/booking?plan=doctor_chat' },
+                  { name: 'Chronic Kidney Disease', href: '/conditions/chronic-kidney-disease' },
+                  { name: 'Proteinuria & Creatinine', href: '/conditions/proteinuria' },
+                  { name: 'Dialysis & Transplant', href: '/services/dialysis' },
+                  { name: 'Kidney Symptoms & FAQ', href: '/faq' },
                 ].map((service) => (
-                  <li key={service} className="text-gray-400 hover:text-white transition-colors duration-200 cursor-pointer">
-                    {service}
+                  <li key={service.name}>
+                    <Link
+                      to={service.href}
+                      className="text-gray-400 hover:text-white transition-colors duration-200"
+                    >
+                      {service.name}
+                    </Link>
                   </li>
                 ))}
               </ul>

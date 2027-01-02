@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Button } from './components/ui/button';
 import { Badge } from './components/ui/badge';
@@ -27,6 +27,7 @@ import Footer from './components/Footer';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
 import SEOHead from './components/SEOHead';
 import { seoConfigs } from './utils/seoConfigs';
+import { SEO_TOPICS } from './data/seoTopics';
 // Images
 import DoctorPhoto from './asset/PHOTO-2025-09-26-17-36-15.jpg';
 import KidneyAnatomyImage from './asset/images.jpeg';
@@ -43,6 +44,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const TermsPage = lazy(() => import('./pages/public/TermsPage'));
 const CookiesPolicyPage = lazy(() => import('./pages/public/CookiesPolicyPage'));
 const DebugPage = lazy(() => import('./pages/DebugPage'));
+const SpecialtyGuidePage = lazy(() => import('./pages/SpecialtyGuidePage'));
 const SimpleChatbot = lazy(() => import('./components/SimpleChatbot').then(m => ({ default: m.SimpleChatbot })));
 
 const PageLoader = () => (
@@ -606,22 +608,24 @@ function HomePage() {
 
                 <div className="flex flex-wrap gap-2">
                   {[
-                    'Chronic Kidney Disease (CKD)',
-                    'High Creatinine / Low eGFR',
-                    'Diabetic Nephropathy',
-                    'Hypertensive Kidney Care',
-                    'Glomerulonephritis',
-                    'Kidney Stones Prevention',
-                    'Dialysis & Transplant Guidance',
-                    'Acute Kidney Injury',
-                  ].map((condition) => (
-                    <span
-                      key={condition}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800"
+                    { label: 'Chronic Kidney Disease (CKD)', to: '/conditions/chronic-kidney-disease' },
+                    { label: 'High Creatinine / Low eGFR', to: '/symptoms' },
+                    { label: 'Diabetic Nephropathy', to: '/conditions/diabetic-nephropathy' },
+                    { label: 'Protein in Urine (Proteinuria)', to: '/conditions/proteinuria' },
+                    { label: 'Glomerulonephritis', to: '/conditions/glomerulonephritis' },
+                    { label: 'Kidney Stones Prevention', to: '/conditions/kidney-stones' },
+                    { label: 'Dialysis Planning', to: '/services/dialysis' },
+                    { label: 'Transplant Guidance', to: '/services/kidney-transplant' },
+                    { label: 'Acute Kidney Injury', to: '/conditions/acute-kidney-injury' },
+                  ].map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#006f6f] hover:text-[#006f6f] text-xs font-semibold text-slate-800 transition-colors"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#006f6f] shrink-0" />
-                      {condition}
-                    </span>
+                      {item.label}
+                    </Link>
                   ))}
                 </div>
 
@@ -1563,8 +1567,15 @@ export default function App() {
               }
             />
             
-            {/* Advanced Routes - Coming Soon */}
-            
+            {/* Keyword-targeted Clinical & Condition Guides (Auto-indexed in sitemap) */}
+            {SEO_TOPICS.map((topic) => (
+              <Route
+                key={topic.path}
+                path={topic.path}
+                element={<SpecialtyGuidePage topicPath={topic.path} />}
+              />
+            ))}
+
             {/* Catch-all redirect */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

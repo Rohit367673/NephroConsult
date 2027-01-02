@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>NephroConsult Kidney Health &amp; Specialist Guides</title>
+    <link>https://nephroconsultation.com/</link>
+    <atom:link href="https://nephroconsultation.com/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Online nephrology consultations, lab report evaluation guides, and kidney health resources by Dr. Ilango S. Prakasam (MBBS, MD, DM Nephrology).</description>
+    <language>en-us</language>
+    <lastBuildDate>Sat, 02 Jan 2027 08:49:48 GMT</lastBuildDate>
+    <item>
+      <title>Chronic Kidney Disease (CKD) Online Consultation</title>
+      <link>https://nephroconsultation.com/conditions/chronic-kidney-disease</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/conditions/chronic-kidney-disease</guid>
+      <description>Slow CKD progression with Senior Nephrologist Dr. Ilango S. Prakasam (MBBS, MD, DM). Get CKD stage review, renal diet plans &amp; prescriptions online (1st FREE).</description>
+      <category>condition</category>
+    </item>
+    <item>
+      <title>Diabetic Nephropathy &amp; Kidney Protection Care</title>
+      <link>https://nephroconsultation.com/conditions/diabetic-nephropathy</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/conditions/diabetic-nephropathy</guid>
+      <description>Protect kidney function in diabetes with online nephrologist Dr. Ilango S. Prakasam. Review urine microalbumin, eGFR &amp; renal-safe diabetes medicines. 1st Consultation FREE.</description>
+      <category>condition</category>
+    </item>
+    <item>
+      <title>Proteinuria (Protein in Urine) Specialist Review</title>
+      <link>https://nephroconsultation.com/conditions/proteinuria</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/conditions/proteinuria</guid>
+      <description>Concerned about protein or albumin in urine or foamy urine? Upload your urine routine &amp; UPCR reports for Dr. Ilango S. Prakasam via Doctor Chat (1st Chat FREE).</description>
+      <category>condition</category>
+    </item>
+    <item>
+      <title>Glomerulonephritis &amp; Nephrotic Syndrome Care</title>
+      <link>https://nephroconsultation.com/conditions/glomerulonephritis</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/conditions/glomerulonephritis</guid>
+      <description>Get specialized online nephrology evaluation for glomerulonephritis, IgA nephropathy, blood/protein in urine, and nephrotic syndrome with Dr. Ilango S. Prakasam.</description>
+      <category>condition</category>
+    </item>
+    <item>
+      <title>Acute Kidney Injury (AKI) Rapid Evaluation</title>
+      <link>https://nephroconsultation.com/conditions/acute-kidney-injury</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/conditions/acute-kidney-injury</guid>
+      <description>Sudden spike in serum creatinine or drop in urine output? Consult Senior Nephrologist Dr. Ilango S. Prakasam online to review causes, hydration &amp; medication safety.</description>
+      <category>condition</category>
+    </item>
+    <item>
+      <title>Kidney Stones Metabolic Evaluation &amp; Prevention</title>
+      <link>https://nephroconsultation.com/conditions/kidney-stones</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/conditions/kidney-stones</guid>
+      <description>Stop recurring kidney stones with metabolic &amp; diet evaluation by Dr. Ilango S. Prakasam. Upload CT KUB / ultrasound &amp; urine reports online (1st Chat or Visit FREE).</description>
+      <category>condition</category>
+    </item>
+    <item>
+      <title>Dialysis Planning &amp; Ongoing Management Counseling</title>
+      <link>https://nephroconsultation.com/services/dialysis</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/services/dialysis</guid>
+      <description>Need dialysis timing guidance, AV fistula planning, or hemodialysis vs peritoneal dialysis comparison? Book a 1-on-1 video consultation with Dr. Ilango S. Prakasam.</description>
+      <category>service</category>
+    </item>
+    <item>
+      <title>Kidney Transplant Counseling &amp; Post-Transplant Review</title>
+      <link>https://nephroconsultation.com/services/kidney-transplant</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/services/kidney-transplant</guid>
+      <description>Get pre-transplant candidate counseling, donor workup review, and post-transplant tacrolimus/creatinine monitoring from Senior Nephrologist Dr. Ilango S. Prakasam.</description>
+      <category>service</category>
+    </item>
+    <item>
+      <title>Kidney Disease Symptoms &amp; Abnormal Lab Signs</title>
+      <link>https://nephroconsultation.com/symptoms</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/symptoms</guid>
+      <description>Learn when rising creatinine, low eGFR, protein in urine, swelling, or high BP needs a nephrologist. Upload your lab PDFs for free 1st Doctor Chat review.</description>
+      <category>guide</category>
+    </item>
+    <item>
+      <title>Online Kidney Consultation &amp; Prescription FAQ</title>
+      <link>https://nephroconsultation.com/faq</link>
+      <guid isPermaLink="true">https://nephroconsultation.com/faq</guid>
+      <description>Answers on 1st free video consultation, Doctor Chat lab report upload, international timezone booking, Google Meet links, and digital prescriptions at NephroConsult.</description>
+      <category>guide</category>
+    </item>
+  </channel>
+</rss>

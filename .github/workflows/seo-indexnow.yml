@@ -1,0 +1,42 @@
+name: Automated SEO Audit & IndexNow Submission
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'International Nephrology Consultation Platform/**'
+      - '.github/workflows/seo-indexnow.yml'
+  schedule:
+    # Weekly Monday 06:00 UTC automatic IndexNow freshness ping
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  seo-sync-and-ping:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: International Nephrology Consultation Platform
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Sync sitemap, RSS feed & run SEO Audit
+        run: |
+          npm run seo:sync
+          npm run seo:audit
+
+      - name: Wait briefly for production CDN propagation & verify live IndexNow key
+        if: github.event_name == 'push'
+        run: |
+          sleep 60
+          curl -fsSL "https://nephroconsultation.com/b8e4c92a7f134d5b9a6e10c3d2f84a19.txt" | grep -q "b8e4c92a7f134d5b9a6e10c3d2f84a19"
+
+      - name: Submit all URLs to IndexNow (Bing / Yandex / participating search engines)
+        run: npm run seo:indexnow
+        continue-on-error: true

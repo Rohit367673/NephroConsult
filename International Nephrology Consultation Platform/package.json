@@ -55,7 +55,11 @@
       },
       "scripts": {
             "dev": "vite",
+            "prebuild": "node scripts/generate-seo.mjs && node scripts/seo-audit.mjs",
             "build": "vite build",
-            "preview": "vite preview"
+            "preview": "vite preview",
+            "seo:sync": "node scripts/generate-seo.mjs",
+            "seo:audit": "node scripts/seo-audit.mjs",
+            "seo:indexnow": "node scripts/submit-indexnow.mjs"
       }
 }
